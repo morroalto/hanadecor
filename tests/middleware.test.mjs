@@ -2,7 +2,7 @@
 // Node puro: node --test tests/middleware.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import middleware, { config } from '../site/middleware.js';
+import middleware, { config } from '../middleware.js';
 
 const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const NAVEGADOR = {
@@ -91,7 +91,7 @@ test('COPY-06 imagens: ferramenta recebe vazio; navegador segue', async () => {
 });
 
 test('COPY-07 código do middleware, do vercel.json e da API nunca é servido', async () => {
-  for (const caminho of ['/middleware.js', '/vercel.json', '/api/lead.js']) {
+  for (const caminho of ['/middleware.js', '/vercel.json', '/api/lead.js', '/docs/produto/PRD.md', '/tests/api-lead.test.mjs', '/.gitignore', '/.vercelignore']) {
     for (const cabecalhos of [NAVEGADOR, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)', accept: '*/*' }, { 'user-agent': 'curl/8.9.1' }]) {
       const resposta = middleware(pedido(caminho, cabecalhos));
       assert.ok(!segue(resposta), `${caminho} passou`);
@@ -110,7 +110,7 @@ test('COPY-08 POST /api/lead do navegador segue; de ferramenta é barrado', () =
 
 test('COPY-00 o matcher cobre documento, assets, imagens, fontes do servidor e API', () => {
   const matcher = [].concat(config.matcher);
-  for (const caminho of ['/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*']) {
+  for (const caminho of ['/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*', '/docs/:path*', '/tests/:path*', '/.gitignore', '/.vercelignore']) {
     assert.ok(matcher.includes(caminho), 'matcher sem ' + caminho);
   }
 });

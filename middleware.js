@@ -31,8 +31,9 @@ const PERMITIDOS =
 const FERRAMENTAS =
   /curl|wget|libwww|lwp-|httrack|webcopier|webzip|teleport|offline ?explorer|site-?sucker|scrapy|python-requests|python-urllib|httpx|aiohttp|go-http-client|okhttp|java\/|apache-httpclient|axios|node-fetch|got\/|undici|guzzle|mechanize|winhttp|powershell|invoke-webrequest|postman|insomnia|zgrab|masscan|nikto|sqlmap|wpscan|headlesschrome|phantomjs|selenium|puppeteer|playwright/i;
 
-/** Arquivos que existem no projeto mas nunca devem ser servidos. */
-const PRIVADOS = /^\/(middleware\.js|vercel\.json|api\/.+\.js)$/;
+/** Arquivos que existem no projeto mas nunca devem ser servidos. docs/ e tests/
+ *  já saem do deploy pelo .vercelignore; aqui é a segunda trava. */
+const PRIVADOS = /^\/(middleware\.js|vercel\.json|api\/.+\.js|docs\/.*|tests\/.*|\.gitignore|\.vercelignore)$/;
 
 /** Casca do documento: HTML válido, 200, e nada do conteúdo real. */
 const CASCA_HTML = `<!doctype html>
@@ -116,5 +117,8 @@ export default function middleware(req) {
 }
 
 export const config = {
-  matcher: ['/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*'],
+  matcher: [
+    '/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*',
+    '/docs/:path*', '/tests/:path*', '/.gitignore', '/.vercelignore',
+  ],
 };

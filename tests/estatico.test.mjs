@@ -6,13 +6,17 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
+// O site mora na raiz do repositório (pedido de 2026-09-11: "o site só deve ter um index.html no root").
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX = join(RAIZ, 'index.html');
 const html = existsSync(INDEX) ? readFileSync(INDEX, 'utf8') : '';
 
+/** Pastas do repositório que não são o site publicado (ficam fora do deploy via .vercelignore). */
+const FORA_DO_SITE = new Set(['.git', '.vscode', '.claude', 'docs', 'tests', 'node_modules', 'hanadecor.com.br', 'site']);
+
 function arquivos(dir) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).flatMap((nome) => {
+  return readdirSync(dir).filter((nome) => !(dir === RAIZ && FORA_DO_SITE.has(nome))).flatMap((nome) => {
     const caminho = join(dir, nome);
     return statSync(caminho).isDirectory() ? [caminho, ...arquivos(caminho)] : [caminho];
   });
@@ -81,8 +85,22 @@ const TEXTOS_ORIGINAIS = [
   'Nome', '(00) 99999-9999', 'Abrir WhatsApp',
 ];
 
-test('site/index.html existe', () => {
-  assert.ok(existsSync(INDEX), 'site/index.html não encontrado');
+test('EST-03 index.html no root do repositório, sem pasta site/', () => {
+  assert.ok(existsSync(INDEX), 'index.html não encontrado no root');
+  assert.ok(!existsSync(join(RAIZ, 'site', 'index.html')), 'ainda existe site/index.html');
+});
+
+test('SEG-05 .vercelignore tira docs, testes e config local do deploy', () => {
+  const arquivo = join(RAIZ, '.vercelignore');
+  assert.ok(existsSync(arquivo), '.vercelignore ausente');
+  const linhas = readFileSync(arquivo, 'utf8').split(/\r?\n/).map((l) => l.trim());
+  for (const item of ['docs', 'tests', '.vscode']) {
+    assert.ok(linhas.some((l) => l.replace(/^\/|\/$/g, '') === item), '.vercelignore sem ' + item);
+  }
+});
+
+test('index.html existe', () => {
+  assert.ok(existsSync(INDEX), 'index.html não encontrado');
 });
 
 test('TXT-01 todos os textos do site antigo estão na home nova', () => {

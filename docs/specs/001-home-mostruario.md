@@ -2,7 +2,7 @@
 
 - **Status:** aprovada → implementação (versão 3, após revisão do Matheus em 2026-09-11)
 - **PRD:** RF-01 a RF-11 · RNF-01 a RNF-07
-- **Pasta do site:** `site/` (raiz de deploy). Testes em `tests/`. Documentos em `docs/`.
+- **Pasta do site:** raiz do repositório, com `index.html` no root (pedido de 2026-09-11: "o site so deve ter um index html no root"). Deploy na Vercel sem Root Directory. Testes em `tests/` e documentos em `docs/`, os dois fora do deploy pelo `.vercelignore` e barrados também no middleware.
 
 ## 1. Contexto
 
@@ -122,6 +122,8 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 |---|---|---|
 | TXT-01 | Todos os textos do site antigo estão no HTML novo | estático |
 | TXT-02 | O placeholder "No content is added yet." não aparece | estático |
+| EST-03 | `index.html` no root do repositório, sem pasta `site/` | estático |
+| SEG-05 | `.vercelignore` tira `docs/`, `tests/` e `.vscode/` do deploy; middleware devolve 404 para eles | estático + middleware |
 | WP-01 | Nenhuma marca de WordPress em `site/` | estático |
 | WP-02 | Nenhum arquivo ou pasta com `wp-` no nome em `site/` | estático |
 | IMG-01 | Toda `<img>` tem `alt`, `width` e `height` | estático |
