@@ -30,6 +30,7 @@ if [ ! -f .env ]; then
   cp "src/$TAG/deploy/vps/env.exemplo" .env
   chmod 600 .env
 fi
+sed -i 's/$//' .env   # .env editado no Windows chega com CRLF
 ANTERIOR="$(grep -E '^IMAGEM_TAG=' .env | cut -d= -f2 || true)"
 
 docker build -q -t "hanadecor-site:$TAG" "src/$TAG" >/dev/null

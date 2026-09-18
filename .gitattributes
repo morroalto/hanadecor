@@ -1,2 +1,7 @@
-# Scripts de shell rodam no bash (Git Bash e VPS): CRLF quebra com $''.
-*.sh text eol=lf
+# Tudo em LF, inclusive no git archive que vai para a VPS: com core.autocrlf=true o
+# Windows exportaria CRLF (aconteceu no primeiro deploy, f388fb8) e script .sh quebra.
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.ico binary
