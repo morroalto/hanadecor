@@ -1,0 +1,14 @@
+docs
+tests
+deploy
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+.vscode
+.claude
+node_modules
+hanadecor.com.br
+site
+Dockerfile

@@ -4,9 +4,11 @@
    Pedido do Matheus (2026-09-11): "ao copiar o site ou salvar o site com
    curl -o e etc eu quero que não passe o código nem faça nada".
 
-   Routing Middleware da Vercel SEM dependência: `seguir()` reproduz o
-   `next()` do pacote @vercel/functions (resposta vazia com o cabeçalho
-   x-middleware-next). Padrão herdado do site da Clínica Jéssica Marques,
+   Função Web (Request → Response) SEM dependência, chamada pelo
+   server.mjs para os caminhos do `config.matcher`. `seguir()` devolve
+   resposta vazia com o cabeçalho x-middleware-next: sinal para o servidor
+   seguir para o arquivo estático ou para a API (mesmo contrato do
+   next() da Vercel, onde o site rodou até 2026-09-18). Padrão herdado do site da Clínica Jéssica Marques,
    validado em produção em 2026-08-21.
 
    LIMITE, dito sem rodeios: isto é ATRITO, não proteção. O CSS e o JS
@@ -15,7 +17,7 @@
    Accept e Accept-Language de navegador atravessa. O que isto para é a
    cópia preguiçosa: curl e wget crus, `curl -o`, HTTrack, scrapers
    prontos, hotlink do CSS por um clone. Barreira de verdade exige desafio
-   de JavaScript na borda (Vercel Firewall / Bot Protection), que é
+   de JavaScript na borda (ex.: Cloudflare com proxy e Bot Fight Mode), que é
    configuração de painel.
 
    Regra de ouro: na dúvida, DEIXA PASSAR. Falso positivo serve a página
@@ -25,15 +27,15 @@
 /** Buscadores e prévias de link: precisam do conteúdo real, senão o site
  *  some do Google e o link no WhatsApp vira card vazio. */
 const PERMITIDOS =
-  /googlebot|google-inspectiontool|storebot-google|mediapartners-google|adsbot-google|google-site-verification|bingbot|adidxbot|duckduckbot|applebot|yandexbot|baiduspider|slurp|facebookexternalhit|facebookcatalog|meta-externalagent|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|redditbot|vercel|lighthouse|chrome-lighthouse|pagespeed|gtmetrix/i;
+  /googlebot|google-inspectiontool|storebot-google|mediapartners-google|adsbot-google|google-site-verification|bingbot|adidxbot|duckduckbot|applebot|yandexbot|baiduspider|slurp|facebookexternalhit|facebookcatalog|meta-externalagent|whatsapp|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|pinterest|redditbot|lighthouse|chrome-lighthouse|pagespeed|gtmetrix/i;
 
 /** Ferramentas de linha de comando e bibliotecas de HTTP. */
 const FERRAMENTAS =
   /curl|wget|libwww|lwp-|httrack|webcopier|webzip|teleport|offline ?explorer|site-?sucker|scrapy|python-requests|python-urllib|httpx|aiohttp|go-http-client|okhttp|java\/|apache-httpclient|axios|node-fetch|got\/|undici|guzzle|mechanize|winhttp|powershell|invoke-webrequest|postman|insomnia|zgrab|masscan|nikto|sqlmap|wpscan|headlesschrome|phantomjs|selenium|puppeteer|playwright/i;
 
-/** Arquivos que existem no projeto mas nunca devem ser servidos. docs/ e tests/
- *  já saem do deploy pelo .vercelignore; aqui é a segunda trava. */
-const PRIVADOS = /^\/(middleware\.js|vercel\.json|api\/.+\.js|docs\/.*|tests\/.*|\.gitignore|\.vercelignore)$/;
+/** Arquivos que existem no projeto mas nunca devem ser servidos. O server.mjs
+ *  só entrega arquivo de uma lista fechada; aqui é a segunda trava. */
+const PRIVADOS = /^\/(middleware\.js|server\.mjs|cabecalhos\.json|Dockerfile|api\/.+\.js|docs\/.*|tests\/.*|deploy\/.*|\.gitignore|\.dockerignore)$/;
 
 /** Casca do documento: HTML válido, 200, e nada do conteúdo real. */
 const CASCA_HTML = `<!doctype html>
@@ -118,7 +120,7 @@ export default function middleware(req) {
 
 export const config = {
   matcher: [
-    '/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*',
-    '/docs/:path*', '/tests/:path*', '/.gitignore', '/.vercelignore',
+    '/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/cabecalhos.json', '/server.mjs',
+    '/Dockerfile', '/api/:path*', '/docs/:path*', '/tests/:path*', '/deploy/:path*', '/.gitignore', '/.dockerignore',
   ],
 };

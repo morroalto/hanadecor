@@ -11,8 +11,8 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX = join(RAIZ, 'index.html');
 const html = existsSync(INDEX) ? readFileSync(INDEX, 'utf8') : '';
 
-/** Pastas do repositório que não são o site publicado (ficam fora do deploy via .vercelignore). */
-const FORA_DO_SITE = new Set(['.git', '.vscode', '.claude', 'docs', 'tests', 'node_modules', 'hanadecor.com.br', 'site']);
+/** Pastas do repositório que não são o site publicado (ficam fora da imagem Docker e do servidor). */
+const FORA_DO_SITE = new Set(['.git', '.vscode', '.claude', 'docs', 'tests', 'deploy', 'node_modules', 'hanadecor.com.br', 'site']);
 
 function arquivos(dir) {
   if (!existsSync(dir)) return [];
@@ -88,15 +88,6 @@ const TEXTOS_ORIGINAIS = [
 test('EST-03 index.html no root do repositório, sem pasta site/', () => {
   assert.ok(existsSync(INDEX), 'index.html não encontrado no root');
   assert.ok(!existsSync(join(RAIZ, 'site', 'index.html')), 'ainda existe site/index.html');
-});
-
-test('SEG-05 .vercelignore tira docs, testes e config local do deploy', () => {
-  const arquivo = join(RAIZ, '.vercelignore');
-  assert.ok(existsSync(arquivo), '.vercelignore ausente');
-  const linhas = readFileSync(arquivo, 'utf8').split(/\r?\n/).map((l) => l.trim());
-  for (const item of ['docs', 'tests', '.vscode']) {
-    assert.ok(linhas.some((l) => l.replace(/^\/|\/$/g, '') === item), '.vercelignore sem ' + item);
-  }
 });
 
 test('index.html existe', () => {
@@ -286,9 +277,9 @@ test('SCROLL-01 barra de rolagem customizada também no WebKit (Safari)', () => 
   assert.match(polegar[1], /var\(--taupe\)/);
 });
 
-test('SEG-01 vercel.json com cabeçalhos de segurança completos', () => {
-  const arquivo = join(RAIZ, 'vercel.json');
-  assert.ok(existsSync(arquivo), 'site/vercel.json ausente');
+test('SEG-01 cabecalhos.json com cabeçalhos de segurança completos', () => {
+  const arquivo = join(RAIZ, 'cabecalhos.json');
+  assert.ok(existsSync(arquivo), 'cabecalhos.json ausente');
   const config = JSON.parse(readFileSync(arquivo, 'utf8'));
   const geral = (config.headers || []).find((h) => h.source === '/(.*)');
   assert.ok(geral, 'sem regra de cabeçalhos para /(.*)');
@@ -344,4 +335,25 @@ test('HERO-02 hero com a foto do banheiro de seixos, no desktop e no celular, se
   for (const nome of ['hero-seixos.webp', 'hero-seixos-mobile.webp']) {
     assert.ok(!existsSync(join(RAIZ, 'img', nome)), 'arquivo antigo do hero ainda existe: img/' + nome);
   }
+});
+
+test('DEP-01 Dockerfile só com o site público e o servidor, usuário node, healthcheck e versão exata', () => {
+  const arquivo = join(RAIZ, 'Dockerfile');
+  assert.ok(existsSync(arquivo), 'Dockerfile ausente');
+  const df = readFileSync(arquivo, 'utf8');
+  assert.match(df, /^FROM node:\d+\.\d+\.\d+-alpine\d+\.\d+\s*$/m, 'imagem sem versão exata');
+  assert.match(df, /^USER node\s*$/m, 'container roda como root');
+  assert.match(df, /HEALTHCHECK[\s\S]*\/saude/, 'sem healthcheck em /saude');
+  assert.ok(!/COPY \. /.test(df), 'COPY . copiaria docs, testes e .git para a imagem');
+  for (const proibido of ['docs', 'tests', 'deploy', '.git']) {
+    assert.ok(!new RegExp('COPY[^\n]*\b' + proibido.replace('.', '\.') + '\b').test(df), 'Dockerfile copia ' + proibido);
+  }
+  const ignorados = readFileSync(join(RAIZ, '.dockerignore'), 'utf8');
+  for (const item of ['docs', 'tests', '.git', '.env']) assert.match(ignorados, new RegExp('^' + item.replace('.', '\.'), 'm'), '.dockerignore sem ' + item);
+});
+
+test('DEP-02 nada de Vercel no repositório', () => {
+  assert.ok(!existsSync(join(RAIZ, 'vercel.json')), 'vercel.json ainda existe');
+  assert.ok(!existsSync(join(RAIZ, '.vercelignore')), '.vercelignore ainda existe');
+  assert.ok(existsSync(join(RAIZ, 'cabecalhos.json')), 'cabecalhos.json ausente');
 });

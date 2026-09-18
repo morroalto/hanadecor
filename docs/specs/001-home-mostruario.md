@@ -2,7 +2,7 @@
 
 - **Status:** aprovada → implementação (versão 3, após revisão do Matheus em 2026-09-11)
 - **PRD:** RF-01 a RF-11 · RNF-01 a RNF-07
-- **Pasta do site:** raiz do repositório, com `index.html` no root (pedido de 2026-09-11: "o site so deve ter um index html no root"). Deploy na Vercel sem Root Directory. Testes em `tests/` e documentos em `docs/`, os dois fora do deploy pelo `.vercelignore` e barrados também no middleware.
+- **Pasta do site:** raiz do repositório, com `index.html` no root (pedido de 2026-09-11: "o site so deve ter um index html no root"). Deploy na VPS (spec 002; até 2026-09-18 foi Vercel). Testes em `tests/` e documentos em `docs/`, fora da imagem Docker (`.dockerignore`) e barrados no servidor e no middleware.
 
 ## 1. Contexto
 
@@ -107,7 +107,7 @@ WhatsApp: {telefone}
 - **Navegador → `POST /api/lead`** (`same-origin`, `keepalive`, JSON): `nome`, `telefone` (formatado), `site` (campo-armadilha, vazio), 17 parâmetros de campanha, `fbc`, `fbp`, `page_url`, `page_path`, `document_referrer`, `tempo_pagina`, `ga_client_id`. **Sem token e sem URLs de terceiros.**
 - **Função → Planilha** (`HANA_PLANILHA_URL`, padrão = Apps Script do site antigo): `origem_lp: "Orgânico"`, `nome`, `telefone: "p:+55{digitos}"`, parâmetros de campanha, `fbc`, `fbp`, `page_url`, `page_path`, `user_agent` (do cabeçalho da requisição).
 - **Função → CRM** (`https://crm.hanadecor.workers.dev/webhook/lead`): `token` (`HANA_CRM_TOKEN`), `nome`, `telefone: "55{digitos}"`, `origem: "LP - institucional"`, `obs: "Seixo Telado"`, parâmetros de campanha, `event_source_url`, `document_referrer`, `tempo_pagina`, `ga_client_id`.
-- **Variáveis de ambiente na Vercel:** `HANA_CRM_TOKEN` (obrigatória para o CRM). Recomendado **rotacionar** o token: o atual está público no HTML do WordPress.
+- **Variáveis de ambiente (`.env` da VPS, spec 002):** `HANA_CRM_TOKEN` (obrigatória para o CRM). Recomendado **rotacionar** o token: o atual está público no HTML do WordPress.
 
 ### Links diretos de WhatsApp (texto do site antigo)
 | Botão | Mensagem |
@@ -126,7 +126,7 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | TXT-01 | Todos os textos do site antigo estão no HTML novo | estático |
 | TXT-02 | O placeholder "No content is added yet." não aparece | estático |
 | EST-03 | `index.html` no root do repositório, sem pasta `site/` | estático |
-| SEG-05 | `.vercelignore` tira `docs/`, `tests/` e `.vscode/` do deploy; middleware devolve 404 para eles | estático + middleware |
+| SEG-05 | ~~`.vercelignore`~~ — substituído pelo DEP-01 da spec 002 (`.dockerignore` + lista fechada no `server.mjs`) | — |
 | WP-01 | Nenhuma marca de WordPress em `site/` | estático |
 | WP-02 | Nenhum arquivo ou pasta com `wp-` no nome em `site/` | estático |
 | IMG-01 | Toda `<img>` tem `alt`, `width` e `height` | estático |
@@ -157,7 +157,7 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | COPY-04 | `/style.css` e `/main.js` abertos na barra (`Sec-Fetch-Dest: document`), por hotlink (`cross-site`) ou por ferramenta recebem só um comentário; carregados pela página (`style`/`script`, same-origin) seguem | middleware |
 | COPY-05 | Buscadores e prévias (Googlebot, Bingbot, facebookexternalhit, WhatsApp, Twitterbot, LinkedInBot, Lighthouse) seguem | middleware |
 | COPY-06 | Imagens: ferramenta recebe resposta vazia; navegador e prévias seguem | middleware |
-| COPY-07 | `/middleware.js`, `/vercel.json` e `/api/lead.js` nunca devolvem código | middleware |
+| COPY-07 | `/middleware.js`, `/cabecalhos.json`, `/server.mjs` e `/api/lead.js` nunca devolvem código | middleware |
 | COPY-08 | `POST /api/lead` vindo do navegador segue; ferramenta é barrada | middleware |
 | API-01 | `api/lead.js` recusa método diferente de POST (405) | função |
 | API-02 | Recusa origem de outro site (403) e corpo grande demais ou inválido (400) | função |
@@ -165,8 +165,8 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | API-04 | Lead válido: repassa à planilha e ao CRM com o **token da variável de ambiente**, nos payloads do contrato; responde 204 sem expor token nem resposta de terceiros | função |
 | API-05 | Sem `HANA_CRM_TOKEN`: ainda envia a planilha, não chama o CRM, responde 204 | função |
 | API-06 | Nome higienizado (caracteres de controle fora, até 80) e telefone só com 10–11 dígitos | função |
-| SEG-01 | `vercel.json` com CSP (`default-src`, `script-src`, `connect-src`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri`, `form-action`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP; CORP nas imagens | estático |
-| SEG-02 | Com os cabeçalhos do `vercel.json` aplicados, a página carrega sem violação de CSP e o simulador funciona | navegador |
+| SEG-01 | `cabecalhos.json` (antes `vercel.json`) com CSP (`default-src`, `script-src`, `connect-src`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri`, `form-action`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP; CORP nas imagens | estático |
+| SEG-02 | Com os cabeçalhos do `cabecalhos.json` aplicados, a página carrega sem violação de CSP e o simulador funciona | navegador |
 | SEG-03 | Todo `target="_blank"` tem `rel` com `noopener`; `window.open` usa `noopener` | estático + navegador |
 | SEG-04 | Campo-armadilha preenchido no navegador: nenhum POST e nenhum WhatsApp aberto | navegador |
 | LEAD-07 | `main.js` não contém token, URL do CRM nem URL da planilha; envia para `/api/lead` | estático |

@@ -33,10 +33,10 @@ let navegador;
 // POSTs que chegaram em /api/lead (a função real é testada em tests/api-lead.test.mjs)
 const leadsLocais = [];
 
-// Os mesmos cabeçalhos de segurança do deploy (site/vercel.json), para a página ser testada sob a CSP real
+// Os mesmos cabeçalhos de segurança do servidor (cabecalhos.json), para a página ser testada sob a CSP real
 async function cabecalhosDoDeploy(caminho) {
   try {
-    const config = JSON.parse(await readFile(join(RAIZ, 'vercel.json'), 'utf8'));
+    const config = JSON.parse(await readFile(join(RAIZ, 'cabecalhos.json'), 'utf8'));
     const saida = {};
     for (const regra of config.headers || []) {
       if (new RegExp('^' + regra.source + '$').test(caminho)) {
@@ -198,7 +198,7 @@ test('LEAD-05 utm_source da URL chega ao /api/lead e fica em cookie', { skip: pu
   await contexto.close();
 });
 
-test('SEG-02 sob os cabeçalhos do vercel.json a página carrega sem violação de CSP e o simulador funciona', { skip: pular }, async () => {
+test('SEG-02 sob os cabeçalhos do cabecalhos.json a página carrega sem violação de CSP e o simulador funciona', { skip: pular }, async () => {
   const { contexto, pagina, erros } = await novaPagina();
   const inicio = leadsLocais.length;
   const resposta = await pagina.goto(base + '/');

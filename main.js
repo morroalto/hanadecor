@@ -9,7 +9,7 @@
 
   /* ============ CONFIG DO FUNIL ============ */
   /* O navegador só fala com /api/lead. Token do CRM e URLs da planilha e do CRM ficam no
-     servidor (api/lead.js + variáveis de ambiente) — no site antigo
+     servidor (api/lead.js + .env da VPS) — no site antigo
      eles estavam públicos no HTML. */
   var LEAD = {
     whatsapp: '5511992005040',

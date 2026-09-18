@@ -1,0 +1,31 @@
+# hanadecor.com.br — site da Hana Decor.
+# Container hanadecor-site na rede `edge` (projeto /root/hanadecor-site).
+#
+# Endereço oficial SEM www (canonical, Open Graph e JSON-LD do site usam
+# https://hanadecor.com.br/): www redireciona.
+#
+# ATIVAR SÓ DEPOIS DE O DNS APONTAR PARA A VPS (Cloudflare, registro A para
+# 187.127.41.22, nuvem cinza como o morroalto.co). Antes disso o Caddy tenta
+# emitir o certificado, falha e passa a tentar cada vez mais espaçado.
+# Ativar: deploy/README.md § "Virar o domínio".
+#
+# HSTS, CSP e os demais cabeçalhos vêm do próprio site (cabecalhos.json).
+
+www.hanadecor.com.br {
+	redir https://hanadecor.com.br{uri} 308
+}
+
+hanadecor.com.br {
+	encode zstd gzip
+
+	header -Server
+
+	# O maior corpo do site é o lead (até 4 KB).
+	request_body {
+		max_size 64KB
+	}
+
+	reverse_proxy hanadecor-site:8080 {
+		header_up X-Forwarded-Proto https
+	}
+}

@@ -110,6 +110,7 @@ Fonte da persona: o próprio texto do site ("atendimento personalizado para arqu
 | 2026-09-11 | Fotos Adobe Stock | respondeu **"Usar"** (a cliente tem a licença) |
 | 2026-09-11 | Organização | "quero que organize a pasta tambem e deixe somente o necessario" → `site/`, `docs/`, `tests/`; espelho do WordPress apagado |
 | 2026-09-11 | Estrutura de deploy | "o site so deve ter um index html no root" → conteúdo de `site/` movido para a raiz do repositório; `docs/` e `tests/` fora do deploy pelo `.vercelignore` |
+| 2026-09-18 | Hospedagem | "quero tirar esse site da vercel e colocar na vps" → VPS Hostinger atrás do `edge-caddy`, servidor Node sem dependência (spec 002). Virada do DNS e remoção do projeto da Vercel ficam com o Matheus |
 | 2026-09-11 | Fotos do Drive | "as fotos extras pegue do drive essas não gostei" · caminho `G:\Meu Drive\PASTA - CRIA\CRIAÇÃO\HANA DECOR\01 - ENTREGAS\MIDIAS` |
 | 2026-09-11 | Estrutura | "esta com uma estrutura muito generica esses numeros assim muito genericos" · "não quero que divida as seções por numeros/topicos" |
 | 2026-09-11 | Fontes | "as fontes mantenha do site antigo" → Marcellus + DM Sans (substitui o Archivo e contraria o brandbook, que pede Wantsignature/Acumin) |

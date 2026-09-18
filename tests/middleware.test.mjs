@@ -90,8 +90,8 @@ test('COPY-06 imagens: ferramenta recebe vazio; navegador segue', async () => {
   assert.ok(segue(middleware(pedido('/img/amostras/seixo-ambar.webp', NAVEGADOR))), 'abrir a imagem numa aba deve funcionar');
 });
 
-test('COPY-07 código do middleware, do vercel.json e da API nunca é servido', async () => {
-  for (const caminho of ['/middleware.js', '/vercel.json', '/api/lead.js', '/docs/produto/PRD.md', '/tests/api-lead.test.mjs', '/.gitignore', '/.vercelignore']) {
+test('COPY-07 código do middleware, do servidor, dos cabeçalhos e da API nunca é servido', async () => {
+  for (const caminho of ['/middleware.js', '/cabecalhos.json', '/server.mjs', '/Dockerfile', '/api/lead.js', '/docs/produto/PRD.md', '/tests/api-lead.test.mjs', '/deploy/vps/docker-compose.yml', '/.gitignore', '/.dockerignore']) {
     for (const cabecalhos of [NAVEGADOR, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)', accept: '*/*' }, { 'user-agent': 'curl/8.9.1' }]) {
       const resposta = middleware(pedido(caminho, cabecalhos));
       assert.ok(!segue(resposta), `${caminho} passou`);
@@ -110,7 +110,7 @@ test('COPY-08 POST /api/lead do navegador segue; de ferramenta é barrado', () =
 
 test('COPY-00 o matcher cobre documento, assets, imagens, fontes do servidor e API', () => {
   const matcher = [].concat(config.matcher);
-  for (const caminho of ['/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/vercel.json', '/api/:path*', '/docs/:path*', '/tests/:path*', '/.gitignore', '/.vercelignore']) {
+  for (const caminho of ['/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/cabecalhos.json', '/server.mjs', '/Dockerfile', '/api/:path*', '/docs/:path*', '/tests/:path*', '/deploy/:path*', '/.gitignore', '/.dockerignore']) {
     assert.ok(matcher.includes(caminho), 'matcher sem ' + caminho);
   }
 });

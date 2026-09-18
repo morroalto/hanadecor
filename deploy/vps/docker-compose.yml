@@ -1,0 +1,38 @@
+# hanadecor.com.br na VPS — spec docs/specs/002-deploy-vps.md
+#
+# Fica em /root/hanadecor-site. Segredos no .env ao lado (chmod 600, fora do
+# git) — modelo em env.exemplo. Imagem construída na própria VPS pelo
+# deploy/publicar.sh, com a tag = commit publicado.
+#
+# Nome de serviço e de container únicos na VPS: dois composes com serviço
+# `app` já fizeram o proxy resolver o container errado (erro 25 da vault).
+# Nenhuma porta publicada: o edge-caddy alcança o container pela rede `edge`.
+name: hanadecor-site
+
+services:
+  hanadecor_site:
+    image: hanadecor-site:${IMAGEM_TAG:?defina IMAGEM_TAG no .env}
+    container_name: hanadecor-site
+    restart: unless-stopped
+    environment:
+      HANA_CRM_TOKEN: ${HANA_CRM_TOKEN:-}
+      HANA_PLANILHA_URL: ${HANA_PLANILHA_URL:-}
+      HANA_CRM_URL: ${HANA_CRM_URL:-}
+    # Site estático + uma função: nada precisa gravar em disco nem privilégio.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - edge
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  edge:
+    external: true

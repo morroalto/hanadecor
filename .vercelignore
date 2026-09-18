@@ -1,7 +1,0 @@
-# Fica no repositório, mas não vai para o deploy: nada disso deve virar URL pública.
-/docs/
-/tests/
-/.vscode/
-/.claude/
-/hanadecor.com.br/
-/site/
