@@ -107,6 +107,13 @@
   var VELOCIDADE_CARROSSEL = 28; // px por segundo
   var RETOMA_APOS = 1500;        // ms depois da última interação
 
+  // Foco só pausa o carrossel quando vem do teclado (Tab). O clique também foca o botão, e o
+  // modal devolve o foco à foto ao fechar: sem este filtro o carrossel ficava parado depois de
+  // abrir e fechar um modal com o mouse (teste CAR-07).
+  var navegandoPorTeclado = false;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab') { navegandoPorTeclado = true; } }, true);
+  document.addEventListener('pointerdown', function () { navegandoPorTeclado = false; }, true);
+
   document.querySelectorAll('[data-strip][data-auto]').forEach(function (strip) {
     var trilho = strip.querySelector('.strip-track');
     if (!trilho || trilho.children.length < 2 || reducedMotion.matches) { return; }
@@ -145,7 +152,7 @@
       clearTimeout(timerInteracao);
       timerInteracao = setTimeout(function () { pausas.interacao = false; }, RETOMA_APOS);
     }
-    strip.addEventListener('focusin', function () { pausas.foco = true; });
+    strip.addEventListener('focusin', function () { pausas.foco = navegandoPorTeclado; });
     strip.addEventListener('focusout', function (e) { if (!strip.contains(e.relatedTarget)) { pausas.foco = false; } });
     trilho.addEventListener('pointerdown', interagiu);
     trilho.addEventListener('touchmove', interagiu, { passive: true });

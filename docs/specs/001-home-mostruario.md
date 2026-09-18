@@ -30,6 +30,7 @@ Recriar a home de `hanadecor.com.br` fora do WordPress, mais bonita e menos gen�
 | R18 | "essa foto deve ser a do hero principal" (foto do banheiro com parede e piso de seixos brancos, enviada em 2026-09-18) | hero passa a usar essa foto. O arquivo recebido tem 1280×853 e não há versão maior no Drive (68 fotos do mesmo formato comparadas): publicada no tamanho original, sem ampliar |
 | R19 | "Cubas e Hijau & Hitam nessa parte coloque um efeito de carrosel devagar automatico" | as duas faixas andam sozinhas, devagar e em loop contínuo; param com o mouse em cima, com foco de teclado, com toque, com modal aberto e fora da tela; as setas continuam; com "reduzir movimento" do sistema ficam paradas |
 | R20 | "tire a opção de trocar a foto com botão e permita rolar os efeitos" | saem as setas das faixas; o visitante rola o carrossel arrastando com o mouse, deslizando o dedo ou rolando de lado no trackpad, com loop nos dois sentidos; o carrossel não para mais só com o mouse em cima, só enquanto a pessoa arrasta ou rola (e volta 1,5 s depois); arrastar não abre o modal |
+| R21 | "quando clica no modal e sai o carrosel para de rodar" (bug) | causa: o modal devolve o foco à foto ao fechar e a faixa pausava com qualquer foco. Agora o foco só pausa quando vem do teclado (Tab); clique e foco devolvido pelo modal não pausam |
 | R14 | "a barra de rolagem de todo o site deve ser customizada" | barra fina com polegar `--taupe` em pílula sobre trilho `--off`, na página, no modal e no menu mobile; as faixas de fotos seguem sem barra (navegação pelas setas) |
 | R13 | "o icone de clicar deve ser diferente pois o cursor do mouse afeta na usabilidade alem disso deve ter um indicativo que se clicar acontece algo" | cursor de clique (`pointer`, não a lupa `zoom-in`) em toda foto que abre algo; selo "+" sempre visível no canto, que no desktop se abre em "Ver detalhes"/"Ampliar" ao passar o mouse ou focar pelo teclado; nome acessível descrevendo a ação |
 
@@ -184,6 +185,8 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | CAR-04 | Cópias do loop ficam fora do leitor de tela e do Tab (`aria-hidden`, `tabindex=-1`); clique na cópia abre o mesmo modal | navegador |
 | CAR-05 | Arrastar com o mouse rola a faixa nos dois sentidos (com loop no começo) e não abre o modal | navegador |
 | CAR-06 | Rolagem lateral do trackpad (wheel com deltaX) mexe a faixa | navegador |
+| CAR-07 | Depois de abrir e fechar o modal (X ou ESC) com o mouse, o carrossel volta a andar (R21) | navegador |
+| CAR-08 | Foco de teclado (Tab) dentro da faixa pausa o carrossel | navegador |
 | FAB-01 | Botão fixo redondo, só com o logo do WhatsApp, abre o simulador | navegador |
 | PROD-01 | Três linhas de produto visíveis; nenhuma seta de trocar foto nas faixas (R20) | navegador |
 | PROD-02 | Sem JS, as três galerias ficam visíveis | navegador |

@@ -35,8 +35,11 @@ HTML do WordPress.
 
 ## Virar o domínio (sai o WordPress, entra a VPS)
 
-1. **Cloudflare → hanadecor.com.br → DNS:** registros `A` de `hanadecor.com.br` e `www` para
-   `187.127.41.22`, **nuvem cinza** (só DNS), como o morroalto.co. Atenção a e-mail: não mexer em `MX`.
+1. **Hostinger → Domínios → hanadecor.com.br → DNS:** apagar o `ALIAS @` (→ `hanadecor.com.br.cdn.hstgr.net`)
+   e o `CNAME www` (→ `www.hanadecor.com.br.cdn.hstgr.net`) e criar `A @` e `A www` → `187.127.41.22`
+   (TTL 300). **Manter** MX, SPF, `_dmarc`, DKIM (`hostingermail-*._domainkey`), `autodiscover`,
+   `autoconfig`, `ftp` e `loja` (loja externa, loja.li). Se o ALIAS voltar sozinho, desligar a CDN da
+   Hostinger no hPanel do site antigo.
 2. Quando `nslookup hanadecor.com.br 1.1.1.1` devolver `187.127.41.22`, na VPS:
 
 ```bash

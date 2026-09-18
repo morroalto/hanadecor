@@ -290,6 +290,8 @@ test('SEG-01 cabecalhos.json com cabeçalhos de segurança completos', () => {
   }
   assert.ok(!/crm\.hanadecor|script\.google/.test(csp), 'CSP ainda libera os webhooks no navegador');
   assert.match(h['strict-transport-security'] || '', /max-age=\d{8,}/);
+  // loja.hanadecor.com.br é de terceiro (loja.li): HSTS não pode valer para subdomínio nem ir para a lista de preload
+  assert.ok(!/includeSubDomains|preload/i.test(h['strict-transport-security'] || ''), 'HSTS com includeSubDomains/preload');
   assert.equal(h['x-frame-options'], 'DENY');
   assert.equal(h['x-content-type-options'], 'nosniff');
   assert.match(h['referrer-policy'] || '', /strict-origin-when-cross-origin/);

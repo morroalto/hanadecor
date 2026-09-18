@@ -36,6 +36,8 @@ TLS e repassa.
 | Cache | HTML `no-cache`; CSS/JS/imagens `public, max-age=604800` (CSS e JS já mudam de URL com `?v=`) |
 | Corpo | até 8 KB por requisição (a API usa até 4 KB); acima disso 413 |
 | Proxy | `hanadecor.com.br` → `hanadecor-site:8080`; `www` → 308 para o domínio sem www |
+| HSTS | `max-age=63072000`, **sem** `includeSubDomains`/`preload`: `loja.hanadecor.com.br` é loja de terceiro (loja.li) e o `ftp`/e-mail são da Hostinger |
+| DNS (Hostinger) | apagar `ALIAS @` e `CNAME www` (CDN da Hostinger); criar `A @` e `A www` → `187.127.41.22`; manter MX, SPF, DMARC, DKIM, `autodiscover`, `autoconfig`, `ftp` e `loja` |
 
 ## 4. Critérios de aceite
 
@@ -53,6 +55,6 @@ TLS e repassa.
 
 ## 5. Fora de escopo e decisões do Matheus
 
-- **Trocar o DNS** de `hanadecor.com.br` (Cloudflare; hoje aponta para o WordPress na Hostinger) — decisão dele: páginas do WordPress não migradas (`/bio/`, `/seixos/`...) quebram na troca.
+- **Trocar o DNS** de `hanadecor.com.br` (zona DNS na Hostinger; hoje aponta para o WordPress pela CDN da Hostinger) — decisão dele: páginas do WordPress não migradas (`/bio/`, `/seixos/`...) quebram na troca.
 - **Apagar o projeto `hanadecor` da Vercel** — só depois de o site abrir pela VPS no domínio, senão some o único link de prévia.
 - `HANA_CRM_TOKEN` — o valor é dele; sem ele o lead vai só para a planilha.

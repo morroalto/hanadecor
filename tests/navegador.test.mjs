@@ -599,3 +599,40 @@ test('CAR-06 rolagem lateral do trackpad mexe a faixa', { skip: pular }, async (
   assert.ok((await posicao(trilho)) - a >= 200, 'wheel lateral não rolou a faixa');
   await contexto.close();
 });
+
+test('CAR-07 depois de abrir e fechar o modal (X ou ESC) o carrossel volta a andar', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const produto = pagina.locator('.product').nth(1);
+  const trilho = produto.locator('.strip-track');
+  await trilho.scrollIntoViewIfNeeded();
+  for (const fechar of ['x', 'esc']) {
+    await produto.locator('.strip-item:not([aria-hidden]) button').first().click();
+    await pagina.waitForFunction(() => document.querySelector('#produto-modal')?.open === true);
+    if (fechar === 'x') await pagina.locator('#produto-modal [data-fechar], #produto-modal .modal-close').first().click();
+    else await pagina.keyboard.press('Escape');
+    await pagina.waitForFunction(() => document.querySelector('#produto-modal')?.open === false);
+    await pagina.mouse.move(5, 5);
+    await pagina.waitForTimeout(1800); // passa a pausa de 1,5 s do clique
+    const a = await posicao(trilho);
+    await pagina.waitForTimeout(1200);
+    assert.ok((await posicao(trilho)) - a >= 10, `carrossel parado depois de fechar o modal (${fechar})`);
+  }
+  await contexto.close();
+});
+
+test('CAR-08 foco de teclado (Tab) dentro da faixa pausa o carrossel', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const produto = pagina.locator('.product').nth(1);
+  const trilho = produto.locator('.strip-track');
+  await trilho.scrollIntoViewIfNeeded();
+  await pagina.mouse.move(5, 5);
+  await pagina.keyboard.press('Tab'); // navegação por teclado
+  await produto.locator('.strip-item:not([aria-hidden]) button').first().focus();
+  await pagina.waitForTimeout(300);
+  const a = await posicao(trilho);
+  await pagina.waitForTimeout(1200);
+  assert.ok(Math.abs((await posicao(trilho)) - a) <= 1, 'andou com o foco de teclado dentro da faixa');
+  await contexto.close();
+});

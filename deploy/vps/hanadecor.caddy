@@ -4,8 +4,8 @@
 # Endereço oficial SEM www (canonical, Open Graph e JSON-LD do site usam
 # https://hanadecor.com.br/): www redireciona.
 #
-# ATIVAR SÓ DEPOIS DE O DNS APONTAR PARA A VPS (Cloudflare, registro A para
-# 187.127.41.22, nuvem cinza como o morroalto.co). Antes disso o Caddy tenta
+# ATIVAR SÓ DEPOIS DE O DNS APONTAR PARA A VPS (zona DNS da Hostinger, registro A para
+# 187.127.41.22 no @ e no www, sem AAAA). Antes disso o Caddy tenta
 # emitir o certificado, falha e passa a tentar cada vez mais espaçado.
 # Ativar: deploy/README.md § "Virar o domínio".
 #
