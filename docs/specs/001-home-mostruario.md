@@ -29,6 +29,7 @@ Recriar a home de `hanadecor.com.br` fora do WordPress, mais bonita e menos gen�
 | R17 | "no footer coloque Desenvolvido por Morro Alto - Creative Office link: morroalto.co" | crédito no rodapé com link `https://morroalto.co` (instrução direta do Matheus, prevalece sobre a regra global de ignorar a marca Morro Alto — mesmo precedente do [[site-clinica-jessica]]) |
 | R18 | "essa foto deve ser a do hero principal" (foto do banheiro com parede e piso de seixos brancos, enviada em 2026-09-18) | hero passa a usar essa foto. O arquivo recebido tem 1280×853 e não há versão maior no Drive (68 fotos do mesmo formato comparadas): publicada no tamanho original, sem ampliar |
 | R19 | "Cubas e Hijau & Hitam nessa parte coloque um efeito de carrosel devagar automatico" | as duas faixas andam sozinhas, devagar e em loop contínuo; param com o mouse em cima, com foco de teclado, com toque, com modal aberto e fora da tela; as setas continuam; com "reduzir movimento" do sistema ficam paradas |
+| R20 | "tire a opção de trocar a foto com botão e permita rolar os efeitos" | saem as setas das faixas; o visitante rola o carrossel arrastando com o mouse, deslizando o dedo ou rolando de lado no trackpad, com loop nos dois sentidos; o carrossel não para mais só com o mouse em cima, só enquanto a pessoa arrasta ou rola (e volta 1,5 s depois); arrastar não abre o modal |
 | R14 | "a barra de rolagem de todo o site deve ser customizada" | barra fina com polegar `--taupe` em pílula sobre trilho `--off`, na página, no modal e no menu mobile; as faixas de fotos seguem sem barra (navegação pelas setas) |
 | R13 | "o icone de clicar deve ser diferente pois o cursor do mouse afeta na usabilidade alem disso deve ter um indicativo que se clicar acontece algo" | cursor de clique (`pointer`, não a lupa `zoom-in`) em toda foto que abre algo; selo "+" sempre visível no canto, que no desktop se abre em "Ver detalhes"/"Ampliar" ao passar o mouse ou focar pelo teclado; nome acessível descrevendo a ação |
 
@@ -85,8 +86,8 @@ Depois das seções: **rodapé** claro, **botão fixo** redondo com o logo do Wh
 - **Dado** `?utm_source=instagram` na URL, **então** o valor vai ao CRM e fica em cookie.
 
 ### Produtos e fotos
-- **Dado** a página carregada, **então** as três linhas de produto estão visíveis, cada uma com faixa de fotos e setas.
-- **Quando** clico na seta "Próximas fotos", **então** a faixa rola.
+- **Dado** a página carregada, **então** as três linhas de produto estão visíveis; Cubas e Hijau & Hitam em carrossel lento, sem setas.
+- **Quando** arrasto a faixa com o mouse, deslizo o dedo ou rolo de lado no trackpad, **então** a faixa rola, nos dois sentidos, sem fim.
 - **Quando** clico numa foto, **então** ela abre ampliada; ESC fecha.
 
 ### Menu mobile
@@ -178,11 +179,13 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | HERO-01 | Hero com foto de fundo cobrindo a seção e texto centralizado | navegador |
 | HERO-02 | Hero usa `img/hero-banheiro-seixos.webp` (desktop) e `img/hero-banheiro-seixos-mobile.webp` (celular); arquivos antigos do hero removidos | estático |
 | CAR-01 | Faixas de Cubas e Hijau & Hitam andam sozinhas, devagar (entre 10 e 80 px/s), sem interação | navegador |
-| CAR-02 | Carrossel para com o mouse em cima e volta a andar quando o mouse sai | navegador |
+| CAR-02 | Carrossel continua andando com o mouse parado em cima (R20) | navegador |
 | CAR-03 | Com `prefers-reduced-motion: reduce` a faixa não anda sozinha e não ganha cópias | navegador |
 | CAR-04 | Cópias do loop ficam fora do leitor de tela e do Tab (`aria-hidden`, `tabindex=-1`); clique na cópia abre o mesmo modal | navegador |
+| CAR-05 | Arrastar com o mouse rola a faixa nos dois sentidos (com loop no começo) e não abre o modal | navegador |
+| CAR-06 | Rolagem lateral do trackpad (wheel com deltaX) mexe a faixa | navegador |
 | FAB-01 | Botão fixo redondo, só com o logo do WhatsApp, abre o simulador | navegador |
-| PROD-01 | Três linhas de produto visíveis; seta "Próximas fotos" rola a faixa | navegador |
+| PROD-01 | Três linhas de produto visíveis; nenhuma seta de trocar foto nas faixas (R20) | navegador |
 | PROD-02 | Sem JS, as três galerias ficam visíveis | navegador |
 | PROD-03 | Foto abre ampliada; ESC fecha | navegador |
 | NAV-01 | Menu mobile abre/fecha com `aria-expanded` e ESC | navegador |

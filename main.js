@@ -9,7 +9,7 @@
 
   /* ============ CONFIG DO FUNIL ============ */
   /* O navegador só fala com /api/lead. Token do CRM e URLs da planilha e do CRM ficam no
-     servidor (site/api/lead.js + variáveis de ambiente da Vercel) — no site antigo
+     servidor (api/lead.js + variáveis de ambiente) — no site antigo
      eles estavam públicos no HTML. */
   var LEAD = {
     whatsapp: '5511992005040',
@@ -96,101 +96,65 @@
     animados.forEach(function (el) { olhoReveal.observe(el); });
   }
 
-  /* ============ FAIXAS DE FOTOS (setas criadas aqui: sem JS a faixa rola no dedo) ============
-     Faixa com data-auto vira carrossel lento e contínuo. As fotos ganham duas cópias (fora do
-     leitor de tela e do Tab) e, ao completar uma volta, a posição recua uma volta inteira, sem
-     salto visível. Para com mouse em cima, foco, toque, modal aberto e fora da tela; com
-     "reduzir movimento" no sistema nada anda e nada é copiado. */
+  /* ============ FAIXAS DE FOTOS ============
+     Sem JS a faixa rola no dedo e no trackpad. Faixa com data-auto vira carrossel lento e
+     contínuo: as fotos ganham duas cópias (fora do leitor de tela e do Tab) e, ao completar
+     uma volta, a posição recua uma volta inteira, sem salto visível. A pessoa rola quando
+     quiser (arrasta com o mouse, desliza o dedo, rola de lado no trackpad), nos dois sentidos,
+     sem fim; o carrossel para só enquanto ela rola e volta 1,5 s depois. Também para com
+     foco de teclado, modal aberto e fora da tela. Com "reduzir movimento" nada anda e nada
+     é copiado. Sem setas: pedido do Matheus em 2026-09-18 (spec R20). */
   var VELOCIDADE_CARROSSEL = 28; // px por segundo
+  var RETOMA_APOS = 1500;        // ms depois da última interação
 
-  document.querySelectorAll('[data-strip]').forEach(function (strip) {
+  document.querySelectorAll('[data-strip][data-auto]').forEach(function (strip) {
     var trilho = strip.querySelector('.strip-track');
-    if (!trilho || trilho.children.length < 2) { return; }
+    if (!trilho || trilho.children.length < 2 || reducedMotion.matches) { return; }
 
+    // duas cópias: uma volta sempre cabe inteira, mesmo com poucas fotos em tela larga
     var originais = Array.prototype.slice.call(trilho.children);
-    var automatico = strip.hasAttribute('data-auto') && !reducedMotion.matches;
-    if (automatico) {
-      // duas cópias: uma volta sempre cabe inteira, mesmo com poucas fotos em tela larga
-      for (var copia = 0; copia < 2; copia++) {
-        originais.forEach(function (item) {
-          var clone = item.cloneNode(true);
-          clone.setAttribute('aria-hidden', 'true');
-          clone.querySelectorAll('button, a').forEach(function (el) { el.setAttribute('tabindex', '-1'); });
-          trilho.appendChild(clone);
-        });
-      }
-      strip.classList.add('is-auto');
+    for (var copia = 0; copia < 2; copia++) {
+      originais.forEach(function (item) {
+        var clone = item.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        clone.querySelectorAll('button, a').forEach(function (el) { el.setAttribute('tabindex', '-1'); });
+        trilho.appendChild(clone);
+      });
     }
+    strip.classList.add('is-auto');
 
     /** Largura de uma volta: do começo da 1ª foto ao começo da 1ª cópia. */
     function volta() {
-      return automatico ? trilho.children[originais.length].offsetLeft - trilho.children[0].offsetLeft : 0;
+      return trilho.children[originais.length].offsetLeft - trilho.children[0].offsetLeft;
     }
 
-    var pausas = { mouse: false, foco: false, toque: false, seta: false, foraDaTela: true };
-    var timerToque = 0;
-    var timerSeta = 0;
-
-    function seta(rotulo, caminho, passo) {
-      var botao = document.createElement('button');
-      botao.type = 'button';
-      botao.setAttribute('aria-label', rotulo);
-      botao.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="' + caminho + '"/></svg>';
-      botao.addEventListener('click', function () {
-        var item = trilho.querySelector('.strip-item');
-        var largura = item ? item.getBoundingClientRect().width + 16 : trilho.clientWidth * 0.6;
-        if (automatico) {
-          // no loop a seta nunca bate na ponta: antes, recua ou avança uma volta sem animação
-          var v = volta();
-          if (passo > 0 && trilho.scrollLeft + largura > v) { trilho.scrollLeft -= v; }
-          if (passo < 0 && trilho.scrollLeft - largura < 0) { trilho.scrollLeft += v; }
-          pausas.seta = true;
-          clearTimeout(timerSeta);
-          timerSeta = setTimeout(function () { pausas.seta = false; }, 1400);
-        }
-        trilho.scrollBy({ left: passo * largura, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-      });
-      return botao;
+    /** Mantém a posição longe das pontas, para rolar sem fim nos dois sentidos. */
+    function darAVolta() {
+      var v = volta();
+      var max = trilho.scrollWidth - trilho.clientWidth;
+      if (v <= 0) { return; }
+      if (trilho.scrollLeft < 1) { trilho.scrollLeft += v; }
+      else if (trilho.scrollLeft > max - 1) { trilho.scrollLeft -= v; }
     }
 
-    var navegacao = document.createElement('div');
-    navegacao.className = 'strip-nav';
-    var anterior = seta('Fotos anteriores', 'M15 5 8 12l7 7', -1);
-    var proxima = seta('Próximas fotos', 'M9 5l7 7-7 7', 1);
-    navegacao.appendChild(anterior);
-    navegacao.appendChild(proxima);
-    strip.appendChild(navegacao);
-
-    function atualizar() {
-      var max = trilho.scrollWidth - trilho.clientWidth - 2;
-      anterior.disabled = !automatico && trilho.scrollLeft <= 2;
-      proxima.disabled = !automatico && trilho.scrollLeft >= max;
-      navegacao.hidden = max <= 0;
+    // ---- quando parar ----
+    var pausas = { interacao: false, foco: false, foraDaTela: true };
+    var timerInteracao = 0;
+    function interagiu() {
+      pausas.interacao = true;
+      clearTimeout(timerInteracao);
+      timerInteracao = setTimeout(function () { pausas.interacao = false; }, RETOMA_APOS);
     }
-    trilho.addEventListener('scroll', atualizar, { passive: true });
-    window.addEventListener('resize', atualizar);
-    window.addEventListener('load', atualizar);
-    atualizar();
-
-    if (!automatico) { return; }
-
-    // ---- motivos para parar ----
-    strip.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { pausas.mouse = true; } });
-    strip.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { pausas.mouse = false; } });
     strip.addEventListener('focusin', function () { pausas.foco = true; });
     strip.addEventListener('focusout', function (e) { if (!strip.contains(e.relatedTarget)) { pausas.foco = false; } });
-    trilho.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse') { return; }
-      pausas.toque = true;
-      clearTimeout(timerToque);
-    });
-    ['pointerup', 'pointercancel'].forEach(function (tipo) {
-      trilho.addEventListener(tipo, function (e) {
-        if (e.pointerType === 'mouse') { return; }
-        clearTimeout(timerToque);
-        timerToque = setTimeout(function () { pausas.toque = false; }, 2500);
-      });
-    });
+    trilho.addEventListener('pointerdown', interagiu);
+    trilho.addEventListener('touchmove', interagiu, { passive: true });
+    trilho.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { interagiu(); }
+    }, { passive: true });
+    trilho.addEventListener('scroll', function () {
+      if (pausas.interacao && !(arrasto && arrasto.ativo)) { darAVolta(); }
+    }, { passive: true });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entradas) {
         pausas.foraDaTela = !entradas[0].isIntersecting;
@@ -199,8 +163,48 @@
       pausas.foraDaTela = false;
     }
 
+    // ---- arrastar com o mouse (dedo e trackpad já rolam nativamente) ----
+    var arrasto = null;
+    var acabouDeArrastar = false;
+    trilho.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    trilho.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) { return; }
+      arrasto = { x: e.clientX, inicio: trilho.scrollLeft, id: e.pointerId, ativo: false };
+    });
+    trilho.addEventListener('pointermove', function (e) {
+      if (!arrasto || e.pointerId !== arrasto.id) { return; }
+      var dx = e.clientX - arrasto.x;
+      if (!arrasto.ativo && Math.abs(dx) < 6) { return; }
+      if (!arrasto.ativo) {
+        arrasto.ativo = true;
+        trilho.setPointerCapture(e.pointerId);
+        strip.classList.add('is-arrastando');
+      }
+      interagiu();
+      var v = volta();
+      var alvo = arrasto.inicio - dx;
+      var max = trilho.scrollWidth - trilho.clientWidth;
+      // passou de uma ponta: recomeça o arrasto uma volta adiante/atrás, sem salto
+      if (v > 0 && alvo < 1) { arrasto.inicio += v; alvo += v; }
+      else if (v > 0 && alvo > max - 1) { arrasto.inicio -= v; alvo -= v; }
+      trilho.scrollLeft = alvo;
+    });
+    function soltar(e) {
+      if (!arrasto || e.pointerId !== arrasto.id) { return; }
+      acabouDeArrastar = arrasto.ativo;
+      arrasto = null;
+      strip.classList.remove('is-arrastando');
+      setTimeout(function () { acabouDeArrastar = false; }, 0);
+    }
+    trilho.addEventListener('pointerup', soltar);
+    trilho.addEventListener('pointercancel', soltar);
+    // arrastar não é clicar: o clique que o navegador gera no fim do arrasto não abre o modal
+    trilho.addEventListener('click', function (e) {
+      if (acabouDeArrastar) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
     function parado() {
-      return pausas.mouse || pausas.foco || pausas.toque || pausas.seta || pausas.foraDaTela ||
+      return pausas.interacao || pausas.foco || pausas.foraDaTela ||
         document.hidden || !!document.querySelector('dialog[open]');
     }
 

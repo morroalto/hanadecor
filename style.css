@@ -342,17 +342,10 @@ button { font: inherit; color: inherit; }
 .strip-item img { height: 100%; width: auto; max-width: none; object-fit: cover; transition: transform 0.8s var(--ease); }
 .strip-item button:hover img { transform: scale(1.04); }
 
-.strip-nav { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.1rem; }
-.strip-nav button {
-  display: grid; place-items: center;
-  width: 2.75rem; height: 2.75rem;
-  border: 1px solid var(--texto); border-radius: 50%;
-  background: transparent; color: var(--texto);
-  cursor: pointer;
-  transition: background-color 0.3s, color 0.3s, opacity 0.3s;
-}
-.strip-nav button:hover:not(:disabled) { background: var(--texto); color: var(--off); }
-.strip-nav button:disabled { opacity: 0.25; cursor: default; }
+/* arrastando o carrossel com o mouse (main.js) */
+.strip.is-arrastando,
+.strip.is-arrastando * { cursor: grabbing !important; user-select: none; }
+.strip-item img { -webkit-user-drag: none; }
 
 /* ============ 3. SOBRE NÓS ============ */
 .about { background: var(--off); padding-block: clamp(5rem, 10vw, 8.5rem); }

@@ -256,20 +256,14 @@ test('SEG-04 campo-armadilha preenchido: nenhum POST e nenhum WhatsApp aberto', 
   await contexto.close();
 });
 
-test('PROD-01 três linhas de produto visíveis e a seta rola a faixa de fotos', { skip: pular }, async () => {
+test('PROD-01 três linhas de produto visíveis e nenhuma seta de trocar foto nas faixas', { skip: pular }, async () => {
   const { contexto, pagina } = await novaPagina();
   await pagina.goto(base + '/');
   const alturas = await pagina.locator('.product').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
   assert.equal(alturas.length, 3);
   assert.ok(alturas.every((h) => h > 200), 'alturas: ' + alturas.join(', '));
-  const faixa = pagina.locator('[data-strip]').nth(1);
-  await faixa.scrollIntoViewIfNeeded();
-  const trilho = faixa.locator('.strip-track');
-  const antes = await trilho.evaluate((el) => el.scrollLeft);
-  await faixa.getByRole('button', { name: 'Próximas fotos' }).click();
-  await pagina.waitForTimeout(900);
-  const depois = await trilho.evaluate((el) => el.scrollLeft);
-  assert.ok(depois > antes, `scrollLeft ${antes} -> ${depois}`);
+  const setas = pagina.locator('.strip-nav, [aria-label="Próximas fotos"], [aria-label="Fotos anteriores"]');
+  assert.equal(await setas.count(), 0, 'ainda há setas nas faixas');
   await contexto.close();
 });
 
@@ -523,7 +517,7 @@ test('CAR-01 faixas de Cubas e Hijau & Hitam andam sozinhas, devagar', { skip: p
   await contexto.close();
 });
 
-test('CAR-02 carrossel para com o mouse em cima e volta quando o mouse sai', { skip: pular }, async () => {
+test('CAR-02 carrossel continua andando com o mouse parado em cima', { skip: pular }, async () => {
   const { contexto, pagina } = await novaPagina();
   await pagina.goto(base + '/');
   const trilho = pagina.locator('.product').nth(1).locator('.strip-track');
@@ -531,13 +525,8 @@ test('CAR-02 carrossel para com o mouse em cima e volta quando o mouse sai', { s
   await trilho.hover();
   await pagina.waitForTimeout(400);
   const a = await posicao(trilho);
-  await pagina.waitForTimeout(1200);
-  assert.ok(Math.abs((await posicao(trilho)) - a) <= 1, 'andou com o mouse em cima');
-  await pagina.mouse.move(5, 5);
-  await pagina.waitForTimeout(400);
-  const c = await posicao(trilho);
-  await pagina.waitForTimeout(1200);
-  assert.ok((await posicao(trilho)) > c, 'não voltou a andar quando o mouse saiu');
+  await pagina.waitForTimeout(1500);
+  assert.ok((await posicao(trilho)) - a >= 15, 'parou com o mouse em cima');
   await contexto.close();
 });
 
@@ -567,5 +556,46 @@ test('CAR-04 cópias do loop fora do leitor de tela e do Tab; clique na cópia a
   await copias.first().locator('button').click();
   await pagina.waitForTimeout(400);
   assert.equal(await pagina.locator('#produto-modal').evaluate((d) => d.open), true, 'modal não abriu pela cópia');
+  await contexto.close();
+});
+
+test('CAR-05 arrastar com o mouse rola a faixa nos dois sentidos e não abre o modal', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const trilho = pagina.locator('.product').nth(1).locator('.strip-track');
+  await trilho.scrollIntoViewIfNeeded();
+  const caixa = await trilho.boundingBox();
+  const x = caixa.x + caixa.width / 2;
+  const y = caixa.y + caixa.height / 2;
+  const a = await posicao(trilho);
+  await pagina.mouse.move(x, y);
+  await pagina.mouse.down();
+  await pagina.mouse.move(x - 300, y, { steps: 15 });
+  await pagina.mouse.up();
+  const b = await posicao(trilho);
+  assert.ok(b - a >= 250, `arrastar para a esquerda deveria avançar: ${a} -> ${b}`);
+  await pagina.waitForTimeout(300);
+  assert.equal(await pagina.locator('#produto-modal').evaluate((d) => d.open), false, 'arrastar abriu o modal');
+
+  // no começo da faixa, arrastar para a direita dá a volta em vez de travar em 0
+  await trilho.evaluate((el) => { el.scrollLeft = 5; });
+  await pagina.mouse.move(x, y);
+  await pagina.mouse.down();
+  await pagina.mouse.move(x + 200, y, { steps: 10 });
+  await pagina.mouse.up();
+  assert.ok((await posicao(trilho)) > 100, 'travou no começo em vez de dar a volta');
+  await contexto.close();
+});
+
+test('CAR-06 rolagem lateral do trackpad mexe a faixa', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const trilho = pagina.locator('.product').nth(2).locator('.strip-track');
+  await trilho.scrollIntoViewIfNeeded();
+  await trilho.hover();
+  const a = await posicao(trilho);
+  await pagina.mouse.wheel(300, 0);
+  await pagina.waitForTimeout(600);
+  assert.ok((await posicao(trilho)) - a >= 200, 'wheel lateral não rolou a faixa');
   await contexto.close();
 });
