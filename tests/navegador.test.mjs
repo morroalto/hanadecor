@@ -503,3 +503,69 @@ test('CON-01 nenhum erro de console ao carregar e rolar', { skip: pular }, async
   assert.deepEqual(erros, []);
   await contexto.close();
 });
+
+// ---- R19: carrossel automático e lento em Cubas (produto 2) e Hijau & Hitam (produto 3) ----
+async function posicao(trilho) { return trilho.evaluate((el) => el.scrollLeft); }
+
+test('CAR-01 faixas de Cubas e Hijau & Hitam andam sozinhas, devagar', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  for (const n of [1, 2]) {
+    const trilho = pagina.locator('.product').nth(n).locator('.strip-track');
+    await trilho.scrollIntoViewIfNeeded();
+    await pagina.mouse.move(5, 5);
+    await pagina.waitForTimeout(500);
+    const a = await posicao(trilho);
+    await pagina.waitForTimeout(2000);
+    const velocidade = ((await posicao(trilho)) - a) / 2;
+    assert.ok(velocidade >= 10 && velocidade <= 80, `faixa ${n}: ${velocidade.toFixed(1)} px/s`);
+  }
+  await contexto.close();
+});
+
+test('CAR-02 carrossel para com o mouse em cima e volta quando o mouse sai', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const trilho = pagina.locator('.product').nth(1).locator('.strip-track');
+  await trilho.scrollIntoViewIfNeeded();
+  await trilho.hover();
+  await pagina.waitForTimeout(400);
+  const a = await posicao(trilho);
+  await pagina.waitForTimeout(1200);
+  assert.ok(Math.abs((await posicao(trilho)) - a) <= 1, 'andou com o mouse em cima');
+  await pagina.mouse.move(5, 5);
+  await pagina.waitForTimeout(400);
+  const c = await posicao(trilho);
+  await pagina.waitForTimeout(1200);
+  assert.ok((await posicao(trilho)) > c, 'não voltou a andar quando o mouse saiu');
+  await contexto.close();
+});
+
+test('CAR-03 com "reduzir movimento" a faixa fica parada e sem cópias', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina({ reducedMotion: 'reduce' });
+  await pagina.goto(base + '/');
+  for (const [n, total] of [[1, 8], [2, 5]]) {
+    const produto = pagina.locator('.product').nth(n);
+    const trilho = produto.locator('.strip-track');
+    await trilho.scrollIntoViewIfNeeded();
+    await pagina.mouse.move(5, 5);
+    const a = await posicao(trilho);
+    await pagina.waitForTimeout(1500);
+    assert.equal(await posicao(trilho), a, `faixa ${n} andou com reduzir movimento`);
+    assert.equal(await produto.locator('.strip-item').count(), total, `faixa ${n} ganhou cópias`);
+  }
+  await contexto.close();
+});
+
+test('CAR-04 cópias do loop fora do leitor de tela e do Tab; clique na cópia abre o modal', { skip: pular }, async () => {
+  const { contexto, pagina } = await novaPagina();
+  await pagina.goto(base + '/');
+  const copias = pagina.locator('.product').nth(1).locator('.strip-item[aria-hidden="true"]');
+  assert.ok((await copias.count()) >= 8, 'loop sem cópias');
+  const tabindex = await copias.locator('button').evaluateAll((els) => els.map((b) => b.getAttribute('tabindex')));
+  assert.ok(tabindex.every((t) => t === '-1'), 'cópia focável: ' + tabindex.join(','));
+  await copias.first().locator('button').click();
+  await pagina.waitForTimeout(400);
+  assert.equal(await pagina.locator('#produto-modal').evaluate((d) => d.open), true, 'modal não abriu pela cópia');
+  await contexto.close();
+});

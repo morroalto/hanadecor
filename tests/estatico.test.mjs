@@ -334,3 +334,14 @@ test('LEAD-06 nenhum token de 48 caracteres hexadecimais gravado em site/', () =
   const achados = textos.filter((f) => /\b[0-9a-f]{48}\b/i.test(readFileSync(f, 'utf8')));
   assert.deepEqual(achados, []);
 });
+
+test('HERO-02 hero com a foto do banheiro de seixos, no desktop e no celular, sem os arquivos antigos', () => {
+  assert.match(html, /<source[^>]+srcset="img\/hero-banheiro-seixos-mobile\.webp"/, 'source do celular não aponta para a foto nova');
+  assert.match(html, /<img[^>]+src="img\/hero-banheiro-seixos\.webp"/, 'img do hero não aponta para a foto nova');
+  for (const nome of ['hero-banheiro-seixos.webp', 'hero-banheiro-seixos-mobile.webp']) {
+    assert.ok(existsSync(join(RAIZ, 'img', nome)), 'falta img/' + nome);
+  }
+  for (const nome of ['hero-seixos.webp', 'hero-seixos-mobile.webp']) {
+    assert.ok(!existsSync(join(RAIZ, 'img', nome)), 'arquivo antigo do hero ainda existe: img/' + nome);
+  }
+});

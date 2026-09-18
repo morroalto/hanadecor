@@ -27,6 +27,8 @@ Recriar a home de `hanadecor.com.br` fora do WordPress, mais bonita e menos gen�
 | R15 | "ao copiar o site ou salvar o site com curl -o e etc eu quero que não passe o codigo nem faça nada" | `middleware.js` (Vercel Routing Middleware, sem dependência): ferramenta de linha de comando ou requisição sem cara de navegador recebe **casca 200** sem o site; `/style.css` e `/main.js` abertos na barra ou por hotlink recebem só um comentário; imagens não saem para ferramentas; fonte do middleware/`vercel.json`/API nunca é servida; buscadores e prévias de link passam. **Limite declarado:** atrito, não proteção — o navegador precisa receber CSS e JS, então DevTools continua lendo, e `curl` com cabeçalhos de navegador falsificados atravessa |
 | R16 | "quero validação de tudo no site tambem em relação a segurança e etc" | cabeçalhos de segurança no `vercel.json` (CSP com allowlist Google/GTM/Meta, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, CORP nas imagens); **token do CRM e URLs dos webhooks saem do navegador** para `api/lead.js` (token em `HANA_CRM_TOKEN`); formulário com campo-armadilha, limites de tamanho e `noopener`; validação de HTML, Lighthouse, links e segredos |
 | R17 | "no footer coloque Desenvolvido por Morro Alto - Creative Office link: morroalto.co" | crédito no rodapé com link `https://morroalto.co` (instrução direta do Matheus, prevalece sobre a regra global de ignorar a marca Morro Alto — mesmo precedente do [[site-clinica-jessica]]) |
+| R18 | "essa foto deve ser a do hero principal" (foto do banheiro com parede e piso de seixos brancos, enviada em 2026-09-18) | hero passa a usar essa foto. O arquivo recebido tem 1280×853 e não há versão maior no Drive (68 fotos do mesmo formato comparadas): publicada no tamanho original, sem ampliar |
+| R19 | "Cubas e Hijau & Hitam nessa parte coloque um efeito de carrosel devagar automatico" | as duas faixas andam sozinhas, devagar e em loop contínuo; param com o mouse em cima, com foco de teclado, com toque, com modal aberto e fora da tela; as setas continuam; com "reduzir movimento" do sistema ficam paradas |
 | R14 | "a barra de rolagem de todo o site deve ser customizada" | barra fina com polegar `--taupe` em pílula sobre trilho `--off`, na página, no modal e no menu mobile; as faixas de fotos seguem sem barra (navegação pelas setas) |
 | R13 | "o icone de clicar deve ser diferente pois o cursor do mouse afeta na usabilidade alem disso deve ter um indicativo que se clicar acontece algo" | cursor de clique (`pointer`, não a lupa `zoom-in`) em toda foto que abre algo; selo "+" sempre visível no canto, que no desktop se abre em "Ver detalhes"/"Ampliar" ao passar o mouse ou focar pelo teclado; nome acessível descrevendo a ação |
 
@@ -174,6 +176,11 @@ Copiar uma linha `<li class="strip-item">…</li>` e trocar `data-full`, `src`, 
 | LEAD-04 | Envio válido abre `wa.me`, faz os 2 `POST` e o `dataLayer.push` | navegador |
 | LEAD-05 | `utm_source` chega ao CRM e fica em cookie | navegador |
 | HERO-01 | Hero com foto de fundo cobrindo a seção e texto centralizado | navegador |
+| HERO-02 | Hero usa `img/hero-banheiro-seixos.webp` (desktop) e `img/hero-banheiro-seixos-mobile.webp` (celular); arquivos antigos do hero removidos | estático |
+| CAR-01 | Faixas de Cubas e Hijau & Hitam andam sozinhas, devagar (entre 10 e 80 px/s), sem interação | navegador |
+| CAR-02 | Carrossel para com o mouse em cima e volta a andar quando o mouse sai | navegador |
+| CAR-03 | Com `prefers-reduced-motion: reduce` a faixa não anda sozinha e não ganha cópias | navegador |
+| CAR-04 | Cópias do loop ficam fora do leitor de tela e do Tab (`aria-hidden`, `tabindex=-1`); clique na cópia abre o mesmo modal | navegador |
 | FAB-01 | Botão fixo redondo, só com o logo do WhatsApp, abre o simulador | navegador |
 | PROD-01 | Três linhas de produto visíveis; seta "Próximas fotos" rola a faixa | navegador |
 | PROD-02 | Sem JS, as três galerias ficam visíveis | navegador |

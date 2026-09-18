@@ -326,6 +326,8 @@ button { font: inherit; color: inherit; }
   overscroll-behavior-x: contain;
 }
 .strip-track::-webkit-scrollbar { display: none; }
+/* carrossel automático (main.js): o snap brigaria com o movimento contínuo */
+.strip.is-auto .strip-track { scroll-snap-type: none; }
 .strip-item { flex: none; height: clamp(18rem, 30vw, 26rem); scroll-snap-align: start; }
 .strip-item button {
   display: block;
