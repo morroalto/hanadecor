@@ -33,7 +33,14 @@ docker compose up -d
 Sem o token o lead vai só para a planilha. Recomendado gerar um token novo: o antigo ficava público no
 HTML do WordPress.
 
-## Virar o domínio (sai o WordPress, entra a VPS)
+## Virar o domínio (FEITO em 2026-09-21)
+
+> O domínio é registrado no **Registro.br** (não na Hostinger) e estava delegado a uma conta Cloudflare.
+> A troca foi feita no Registro.br, para `ns1.dns-parking.com` e `ns2.dns-parking.com`, o que ativou a zona
+> da Hostinger. O arquivo `hanadecor.caddy` já está em `/root/edge/conf/sites/`. O roteiro abaixo fica
+> como referência para outro domínio ou para refazer.
+
+### Roteiro
 
 1. **Hostinger → Domínios → hanadecor.com.br → DNS:** apagar o `ALIAS @` (→ `hanadecor.com.br.cdn.hstgr.net`)
    e o `CNAME www` (→ `www.hanadecor.com.br.cdn.hstgr.net`) e criar `A @` e `A www` → `187.127.41.22`
