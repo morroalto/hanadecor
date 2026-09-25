@@ -12,7 +12,10 @@ const INDEX = join(RAIZ, 'index.html');
 const html = existsSync(INDEX) ? readFileSync(INDEX, 'utf8') : '';
 
 /** Pastas do repositório que não são o site publicado (ficam fora da imagem Docker e do servidor). */
-const FORA_DO_SITE = new Set(['.git', '.vscode', '.claude', 'docs', 'tests', 'deploy', 'node_modules', 'hanadecor.com.br', 'site']);
+// 'antigo' e as pastas das páginas espelhadas são o site do WordPress preservado (spec 003):
+// eles têm Elementor e afins de propósito, e são conferidos pelo teste ESP-01.
+const FORA_DO_SITE = new Set(['.git', '.vscode', '.claude', 'docs', 'tests', 'deploy', 'node_modules',
+  'hanadecor.com.br', 'site', 'antigo', 'bio', 'seixos', 'seixos_google', 'seixos-premium', 'sobre']);
 
 function arquivos(dir) {
   if (!existsSync(dir)) return [];
@@ -358,4 +361,28 @@ test('DEP-02 nada de Vercel no repositório', () => {
   assert.ok(!existsSync(join(RAIZ, 'vercel.json')), 'vercel.json ainda existe');
   assert.ok(!existsSync(join(RAIZ, '.vercelignore')), '.vercelignore ainda existe');
   assert.ok(existsSync(join(RAIZ, 'cabecalhos.json')), 'cabecalhos.json ausente');
+});
+
+test('PAG-04 páginas antigas com canonical próprio e no sitemap.xml', () => {
+  const sitemap = readFileSync(join(RAIZ, 'sitemap.xml'), 'utf8');
+  for (const pasta of ['bio', 'seixos', 'seixos_google', 'seixos-premium', 'sobre']) {
+    const arquivo = join(RAIZ, pasta, 'index.html');
+    assert.ok(existsSync(arquivo), 'falta ' + pasta + '/index.html');
+    const pagina = readFileSync(arquivo, 'utf8');
+    assert.match(pagina, new RegExp(`<link rel="canonical" href="https://hanadecor\.com\.br/${pasta}/"`), pasta + ' sem canonical próprio');
+    assert.ok(sitemap.includes(`https://hanadecor.com.br/${pasta}/`), pasta + ' fora do sitemap');
+    assert.match(pagina, /<title>[^<]+<\/title>/, pasta + ' sem título');
+  }
+});
+
+test('ESP-01 páginas espelhadas sem token, sem webhook direto e sem chamar o WordPress', () => {
+  const comLead = ['bio', 'seixos', 'seixos_google', 'seixos-premium'];
+  for (const pasta of ['bio', 'seixos', 'seixos_google', 'seixos-premium', 'sobre']) {
+    const pagina = readFileSync(join(RAIZ, pasta, 'index.html'), 'utf8');
+    for (const proibido of ['TOKEN_CRM', 'crm.hanadecor.workers.dev', 'script.google.com', 'hanadecor.com.br/wp-']) {
+      assert.ok(!pagina.includes(proibido), `${pasta} ainda tem ${proibido}`);
+    }
+    assert.ok(!/[0-9a-f]{40,}/.test(pagina), pasta + ' tem algo com cara de token');
+    if (comLead.includes(pasta)) assert.ok(pagina.includes("'/api/lead'"), pasta + ' não envia o lead para /api/lead');
+  }
 });

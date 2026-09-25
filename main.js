@@ -30,11 +30,14 @@
   /* ============ CABEÇALHO: transparente sobre o hero, sólido ao rolar ============ */
   var header = document.querySelector('.site-header');
 
-  function onScrollHeader() {
-    header.classList.toggle('scrolled', window.scrollY > 24);
+  /* a /bio/ não tem cabeçalho nem menu: cada bloco só roda se os elementos existirem */
+  if (header) {
+    var onScrollHeader = function () {
+      header.classList.toggle('scrolled', window.scrollY > 24);
+    };
+    window.addEventListener('scroll', onScrollHeader, { passive: true });
+    onScrollHeader();
   }
-  window.addEventListener('scroll', onScrollHeader, { passive: true });
-  onScrollHeader();
 
   /* sem transição no painel do menu durante resize/zoom (evita links "voando" no breakpoint) */
   var resizeTimer;
@@ -49,6 +52,7 @@
   var nav = document.querySelector('.site-nav');
 
   function closeMenu() {
+    if (!nav || !toggle) { return; }
     nav.classList.remove('open');
     header.classList.remove('menu-aberto');
     toggle.setAttribute('aria-expanded', 'false');
@@ -57,6 +61,7 @@
   }
 
   function openMenu() {
+    if (!nav || !toggle) { return; }
     nav.classList.add('open');
     header.classList.add('menu-aberto');
     toggle.setAttribute('aria-expanded', 'true');
@@ -64,16 +69,18 @@
     document.body.classList.add('menu-open');
   }
 
-  toggle.addEventListener('click', function () {
-    if (nav.classList.contains('open')) { closeMenu(); } else { openMenu(); }
-  });
+  if (toggle && nav) {
+    toggle.addEventListener('click', function () {
+      if (nav.classList.contains('open')) { closeMenu(); } else { openMenu(); }
+    });
 
-  nav.addEventListener('click', function (event) {
-    if (event.target.closest('a, button')) { closeMenu(); }
-  });
+    nav.addEventListener('click', function (event) {
+      if (event.target.closest('a, button')) { closeMenu(); }
+    });
+  }
 
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && nav.classList.contains('open')) {
+    if (event.key === 'Escape' && nav && nav.classList.contains('open')) {
       closeMenu();
       toggle.focus();
     }
@@ -286,9 +293,10 @@
 
   /* ============ FOTO AMPLIADA ============ */
   var lightbox = document.getElementById('lightbox');
-  var lightboxImg = lightbox.querySelector('img');
+  var lightboxImg = lightbox ? lightbox.querySelector('img') : null;
 
   document.addEventListener('click', function (event) {
+    if (!lightbox) { return; }
     var alvo = event.target.closest('[data-full]');
     if (!alvo) { return; }
     var miniatura = alvo.querySelector('img');
@@ -305,13 +313,13 @@
   /* Conteúdo vem dos data-* do botão clicado. Informações = catálogo da Hana Decor
      (peça 30x30 cm, espessura 2 cm, aplicação) e o que se vê nas fotos das cubas. */
   var produtoModal = document.getElementById('produto-modal');
-  var pmImg = produtoModal.querySelector('.pm-principal img');
-  var pmLegenda = produtoModal.querySelector('.pm-legenda');
-  var pmThumbs = produtoModal.querySelector('.pm-thumbs');
-  var pmLinha = produtoModal.querySelector('.pm-linha');
-  var pmTitulo = produtoModal.querySelector('.pm-titulo');
-  var pmDados = produtoModal.querySelector('.pm-dados');
-  var pmAcoes = produtoModal.querySelector('.pm-acoes');
+  var pmImg = produtoModal ? produtoModal.querySelector('.pm-principal img') : null;
+  var pmLegenda = produtoModal ? produtoModal.querySelector('.pm-legenda') : null;
+  var pmThumbs = produtoModal ? produtoModal.querySelector('.pm-thumbs') : null;
+  var pmLinha = produtoModal ? produtoModal.querySelector('.pm-linha') : null;
+  var pmTitulo = produtoModal ? produtoModal.querySelector('.pm-titulo') : null;
+  var pmDados = produtoModal ? produtoModal.querySelector('.pm-dados') : null;
+  var pmAcoes = produtoModal ? produtoModal.querySelector('.pm-acoes') : null;
 
   var TIPOS = {
     seixo: {
@@ -419,7 +427,7 @@
 
   document.addEventListener('click', function (event) {
     var alvo = event.target.closest('[data-produto]');
-    if (alvo) { abrirProduto(alvo); }
+    if (alvo && produtoModal) { abrirProduto(alvo); }
   });
 
   /* ============ SIMULADOR ============ */
@@ -431,7 +439,8 @@
     event.preventDefault();
     /* botão de orçamento dentro do modal de produto: fecha o modal e devolve o foco ao seixo depois */
     var origem = gatilho;
-    if (produtoModal.open && produtoModal.contains(gatilho)) {
+    if (!simulador) { return; }
+    if (produtoModal && produtoModal.open && produtoModal.contains(gatilho)) {
       origem = produtoModal._origem || gatilho;
       produtoModal._origem = null;
       fecharDialogo(produtoModal);
@@ -503,16 +512,26 @@
     if (status) { status.textContent = ''; }
   }
 
-  function enviarLead(nome, telefone, armadilha) {
+  function enviarLead(nome, telefone, armadilha, extra) {
+    extra = extra || {};
     var tracking = getTracking();
-    var mensagem = LEAD.mensagem + '\n\nNome: ' + nome + '\nWhatsApp: ' + telefone;
+    var texto = extra.mensagem !== undefined && extra.mensagem !== null ? extra.mensagem : LEAD.mensagem;
+    var mensagem = texto + '\n\nNome: ' + nome + '\nWhatsApp: ' + telefone;
 
     /* abre o WhatsApp primeiro: precisa ficar dentro do gesto do usuário.
        noopener: a aba do WhatsApp não ganha acesso a esta página (window.opener) */
-    window.open('https://wa.me/' + LEAD.whatsapp + '?text=' + encodeURIComponent(mensagem), '_blank', 'noopener');
+    /* a vitrine do catalogo (wa.me/c/) nao aceita ?text= — por isso o destino pode vir pronto */
+    var destino = extra.url || 'https://wa.me/' + LEAD.whatsapp + '?text=' + encodeURIComponent(mensagem);
+    window.open(destino, '_blank', 'noopener');
 
     /* um POST para a função do próprio site; ela valida e repassa à planilha e ao CRM */
-    var lead = Object.assign({ nome: nome, telefone: telefone, site: armadilha }, tracking, {
+    var lead = Object.assign({
+      nome: nome,
+      telefone: telefone,
+      site: armadilha,
+      pagina: extra.pagina || 'home',
+      conheceu: extra.conheceu || ''
+    }, tracking, {
       page_url: window.location.href,
       page_path: window.location.pathname,
       document_referrer: document.referrer || '',
@@ -578,7 +597,13 @@
       }
 
       status.textContent = '';
-      enviarLead(nome, telefone, campoArmadilha ? campoArmadilha.value : '');
+      var campoConheceu = form.querySelector('[name="conheceu"]');
+      enviarLead(nome, telefone, campoArmadilha ? campoArmadilha.value : '', {
+        pagina: form.getAttribute('data-pagina') || 'home',
+        conheceu: campoConheceu ? campoConheceu.value : '',
+        mensagem: form.getAttribute('data-mensagem'),
+        url: form.getAttribute('data-url')
+      });
       form.reset();
 
       var dialogo = form.closest('dialog');

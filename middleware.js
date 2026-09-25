@@ -91,8 +91,9 @@ export default function middleware(req) {
   // Buscadores e prévias: passam no documento e nos arquivos públicos.
   if (PERMITIDOS.test(ua)) return seguir();
 
-  // ---- Imagens: ferramenta leva arquivo vazio; navegador sempre passa ---
-  if (caminho.startsWith('/img/')) {
+  // ---- Imagens e arquivos das páginas espelhadas (fontes, PNG, JPG) ----
+  // Sem isto o navegador receberia a casca HTML no lugar da imagem (logo sumia na /bio/).
+  if (caminho.startsWith('/img/') || (caminho.startsWith('/antigo/') && !/\.(css|js)$/.test(caminho))) {
     return ferramenta ? casca(null, 'application/octet-stream') : seguir();
   }
 
@@ -121,6 +122,8 @@ export default function middleware(req) {
 export const config = {
   matcher: [
     '/', '/index.html', '/style.css', '/main.js', '/img/:path*', '/middleware.js', '/cabecalhos.json', '/server.mjs',
+    '/bio/:path*', '/seixos/:path*', '/seixos_google/:path*', '/seixos-premium/:path*', '/sobre/:path*',
+    '/antigo/:path*',
     '/Dockerfile', '/api/:path*', '/docs/:path*', '/tests/:path*', '/deploy/:path*', '/.gitignore', '/.dockerignore',
   ],
 };

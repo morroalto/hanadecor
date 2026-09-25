@@ -22,8 +22,17 @@ import { tratarLead } from './api/lead.js';
 const RAIZ = dirname(fileURLToPath(import.meta.url));
 const LIMITE_CORPO = 8 * 1024;
 
+/** Páginas que existiam no WordPress e continuam valendo (spec 003). Cada uma é uma pasta
+ *  com index.html; sem a barra final, o servidor redireciona. */
+const PAGINAS = ['bio', 'seixos', 'seixos_google', 'seixos-premium', 'sobre'];
+
 /** Os únicos arquivos que saem do servidor. Caminho com ".." nunca casa. */
-const PUBLICOS = /^\/(index\.html|style\.css|main\.js|favicon\.ico|robots\.txt|sitemap\.xml|img\/(?:[\w-]+\/)*[\w-]+\.(?:webp|png|jpe?g|svg|ico))$/;
+const PUBLICOS = new RegExp(
+  '^/(index\\.html|style\\.css|main\\.js|favicon\\.ico|robots\\.txt|sitemap\\.xml' +
+  '|(?:' + PAGINAS.join('|') + ')/index\\.html' +
+  '|img/(?:[\\w-]+/)*[\\w-]+\\.(?:webp|png|jpe?g|svg|ico)' +
+  // páginas espelhadas do site antigo: CSS, JS, fontes e imagens que elas carregam
+  '|antigo/(?:[\\w.@-]+/)*[\\w.@-]+\\.(?:css|js|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot))$');
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -37,6 +46,11 @@ const TIPOS = {
   '.ico': 'image/x-icon',
   '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
+  '.gif': 'image/gif',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.eot': 'application/vnd.ms-fontobject',
 };
 
 /** Regras de cabeçalho no formato { headers: [{ source, headers: [{ key, value }] }] }. */
@@ -127,7 +141,15 @@ export function criarServidor({ env = process.env, fetch: buscar = globalThis.fe
         return;
       }
 
-      const arquivo = caminho === '/' ? '/index.html' : caminho;
+      // /bio → /bio/ (o endereço antigo tem barra e é o que está no Instagram e nos anúncios)
+      const pasta = caminho.replace(/^\//, '');
+      if (PAGINAS.includes(pasta)) {
+        res.writeHead(301, { ...extras, location: '/' + pasta + '/', 'cache-control': 'no-cache' });
+        res.end();
+        return;
+      }
+
+      const arquivo = caminho.endsWith('/') ? caminho + 'index.html' : caminho;
       if (arquivo.includes('..') || !PUBLICOS.test(arquivo)) {
         simples(res, 404, 'Página não encontrada', extras);
         return;

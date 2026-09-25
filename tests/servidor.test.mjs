@@ -119,3 +119,101 @@ test('SRV-07 imagem com CORP, tipo e cache; HEAD funciona; POST / dá 405; corpo
   const grande = await pedir('/api/lead', { 'user-agent': CHROME, origin: base, 'content-type': 'application/json' }, { method: 'POST', body: 'x'.repeat(9000) });
   assert.equal(grande.status, 413);
 });
+
+// ---- spec 003: páginas que existiam no WordPress ----
+const ANTIGAS = [
+  ['/bio/', 'Hana Decor', 'Catálogo no WhatsApp'],
+  ['/seixos/', 'Seixos - Hana Decor', 'Para piscinas, pisos e paredes'],
+  ['/seixos_google/', 'Seixos - Google - Hana Decor', 'FALAR NO WHATSAPP'],
+  ['/seixos-premium/', 'Seixos Telados Premium - Hana Decor', 'Para projetos premium e sofisticados'],
+  ['/sobre/', 'SOBRE - Hana Decor', 'ELEGÂNCIA MINERAL PARA PROJETOS COM IDENTIDADE.'],
+];
+
+test('PAG-01 as cinco páginas do site antigo respondem 200 com os textos de lá', async () => {
+  for (const [caminho, titulo, trecho] of ANTIGAS) {
+    const r = await pedir(caminho, NAVEGADOR);
+    assert.equal(r.status, 200, caminho);
+    const corpo = await r.text();
+    assert.ok(corpo.includes(`<title>${titulo}</title>`), `${caminho} sem o título "${titulo}"`);
+    // o texto é o mesmo; as maiúsculas do site antigo eram só estilo
+    assert.ok(corpo.toLowerCase().includes(trecho.toLowerCase()), `${caminho} sem o texto "${trecho}"`);
+  }
+});
+
+test('PAG-02 endereço sem a barra final redireciona 301 para a versão com barra', async () => {
+  for (const [caminho] of ANTIGAS) {
+    const semBarra = caminho.slice(0, -1);
+    const r = await pedir(semBarra, NAVEGADOR);
+    assert.equal(r.status, 301, semBarra);
+    assert.equal(r.headers.get('location'), caminho, semBarra);
+  }
+});
+
+test('PAG-03 curl recebe casca nas páginas antigas', async () => {
+  for (const [caminho, , trecho] of ANTIGAS) {
+    const corpo = await (await pedir(caminho, { 'user-agent': 'curl/8.9.1', accept: '*/*' })).text();
+    assert.ok(!corpo.toLowerCase().includes(trecho.toLowerCase()), `${caminho} vazou conteúdo para o curl`);
+  }
+});
+
+test('API-07 cada página antiga mantém sua origem, planilha e obs no CRM', async () => {
+  const enviar = async (extra) => {
+    const antes = repassados.length;
+    const r = await pedir('/api/lead', {
+      'user-agent': CHROME, accept: '*/*', 'content-type': 'application/json', origin: base, 'sec-fetch-site': 'same-origin',
+    }, { method: 'POST', body: JSON.stringify({ nome: 'Maria', telefone: '(11) 99999-8888', ...extra }) });
+    assert.equal(r.status, 204);
+    return repassados.slice(antes);
+  };
+  // sem HANA_CRM_TOKEN no teste, só a planilha é chamada: é nela que dá para conferir a origem
+  const bio = await enviar({ pagina: 'bio-catalogo', conheceu: 'Vim do Google' });
+  assert.equal(bio.length, 1);
+  assert.equal(bio[0].corpo.origem_lp, 'Link na bio');
+  assert.equal(bio[0].corpo.obs, 'Catálogo | Como conheceu: Vim do Google');
+  assert.equal(bio[0].corpo.como_conheceu, 'Vim do Google');
+
+  // Meta Ads nunca mandou lead para planilha: sem token do CRM, não sai nada
+  assert.deepEqual(await enviar({ pagina: 'seixos' }), []);
+  assert.deepEqual(await enviar({ pagina: 'seixos-premium' }), []);
+
+  // Google Ads tem planilha própria
+  const google = await enviar({ pagina: 'seixos-google' });
+  assert.equal(google.length, 1);
+  assert.equal(google[0].corpo.origem_lp, 'LP - Google Ads');
+  assert.match(google[0].url, /AKfycbzP6886/);
+
+  const inventado = await enviar({ pagina: 'inventada', conheceu: '<script>alert(1)</script>' });
+  assert.equal(inventado[0].corpo.origem_lp, 'Orgânico');
+  assert.equal(inventado[0].corpo.obs, 'Seixo Telado');
+});
+
+test('API-08 com token, o CRM recebe origem e obs de cada página', async () => {
+  const enviados = [];
+  const servidorCrm = criarServidor({
+    env: { HANA_CRM_TOKEN: 'token-de-teste', HANA_CRM_URL: 'https://crm.exemplo/webhook' },
+    fetch: async (url, init) => { enviados.push({ url, corpo: JSON.parse(init.body) }); return new Response(null, { status: 200 }); },
+  });
+  await new Promise((ok) => servidorCrm.listen(0, '127.0.0.1', ok));
+  const baseCrm = `http://127.0.0.1:${servidorCrm.address().port}`;
+  const enviar = (extra) => fetch(baseCrm + '/api/lead', {
+    method: 'POST',
+    headers: { 'user-agent': CHROME, accept: '*/*', 'content-type': 'application/json', origin: baseCrm, 'sec-fetch-site': 'same-origin' },
+    body: JSON.stringify({ nome: 'Maria', telefone: '(11) 99999-8888', ...extra }),
+  });
+
+  await enviar({ pagina: 'seixos' });
+  const meta = enviados.filter((e) => e.url.includes('crm.exemplo')).at(-1);
+  assert.equal(meta.corpo.origem, 'LP - Meta Ads');
+  assert.equal(meta.corpo.telefone, '5511999998888');
+  assert.equal(meta.corpo.token, 'token-de-teste');
+
+  await enviar({ pagina: 'seixos-google' });
+  assert.equal(enviados.filter((e) => e.url.includes('crm.exemplo')).at(-1).corpo.origem, 'LP - Google Ads');
+
+  await enviar({ pagina: 'bio-equipe', conheceu: 'Sou seguidor' });
+  const bio = enviados.filter((e) => e.url.includes('crm.exemplo')).at(-1);
+  assert.equal(bio.corpo.origem, 'Link na bio');
+  assert.equal(bio.corpo.obs, 'Falar com equipe | Como conheceu: Sou seguidor');
+
+  await new Promise((ok) => servidorCrm.close(ok));
+});
