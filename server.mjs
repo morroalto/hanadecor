@@ -22,17 +22,16 @@ import { tratarLead } from './api/lead.js';
 const RAIZ = dirname(fileURLToPath(import.meta.url));
 const LIMITE_CORPO = 8 * 1024;
 
-/** Páginas que existiam no WordPress e continuam valendo (spec 003). Cada uma é uma pasta
- *  com index.html; sem a barra final, o servidor redireciona. */
-const PAGINAS = ['bio', 'seixos', 'seixos_google', 'seixos-premium', 'sobre'];
+/** O WordPress mudou para lp.hanadecor.com.br (pedido do tráfego, 2026-09-25): a raiz fica só
+ *  com o site novo e os endereços antigos vão para lá, com o mesmo caminho e a mesma query
+ *  (UTM, gclid e fbclid não se perdem). Vale para qualquer cliente, antes do anticópia. */
+const LP = 'https://lp.hanadecor.com.br';
+const PARA_LP = /^\/(?:(?:bio|seixos|seixos_google|seixos-premium|sobre)(?:\/.*)?|wp-(?:admin|content|includes|json)(?:\/.*)?|wp-login\.php)$/;
 
 /** Os únicos arquivos que saem do servidor. Caminho com ".." nunca casa. */
 const PUBLICOS = new RegExp(
   '^/(index\\.html|style\\.css|main\\.js|favicon\\.ico|robots\\.txt|sitemap\\.xml' +
-  '|(?:' + PAGINAS.join('|') + ')/index\\.html' +
-  '|img/(?:[\\w-]+/)*[\\w-]+\\.(?:webp|png|jpe?g|svg|ico)' +
-  // páginas espelhadas do site antigo: CSS, JS, fontes e imagens que elas carregam
-  '|antigo/(?:[\\w.@-]+/)*[\\w.@-]+\\.(?:css|js|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot))$');
+  '|img/(?:[\\w-]+/)*[\\w-]+\\.(?:webp|png|jpe?g|svg|ico))$');
 
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
@@ -123,6 +122,12 @@ export function criarServidor({ env = process.env, fetch: buscar = globalThis.fe
 
       if (caminho === '/saude') { simples(res, 200, 'ok'); return; }
 
+      if (PARA_LP.test(caminho)) {
+        res.writeHead(301, { location: LP + url.pathname + url.search, 'cache-control': 'no-cache' });
+        res.end();
+        return;
+      }
+
       const pedido = await paraRequest(req, url);
 
       if (passaPeloMiddleware(caminho)) {
@@ -140,14 +145,6 @@ export function criarServidor({ env = process.env, fetch: buscar = globalThis.fe
 
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.writeHead(405, { ...extras, allow: 'GET, HEAD' });
-        res.end();
-        return;
-      }
-
-      // /bio → /bio/ (o endereço antigo tem barra e é o que está no Instagram e nos anúncios)
-      const pasta = caminho.replace(/^\//, '');
-      if (PAGINAS.includes(pasta)) {
-        res.writeHead(301, { ...extras, location: '/' + pasta + '/', 'cache-control': 'no-cache' });
         res.end();
         return;
       }

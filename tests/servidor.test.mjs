@@ -120,40 +120,28 @@ test('SRV-07 imagem com CORP, tipo e cache; HEAD funciona; POST / dá 405; corpo
   assert.equal(grande.status, 413);
 });
 
-// ---- spec 003: páginas que existiam no WordPress ----
-const ANTIGAS = [
-  ['/bio/', 'Hana Decor', 'Catálogo no WhatsApp'],
-  ['/seixos/', 'Seixos - Hana Decor', 'Para piscinas, pisos e paredes'],
-  ['/seixos_google/', 'Seixos - Google - Hana Decor', 'FALAR NO WHATSAPP'],
-  ['/seixos-premium/', 'Seixos Telados Premium - Hana Decor', 'Para projetos premium e sofisticados'],
-  ['/sobre/', 'SOBRE - Hana Decor', 'ELEGÂNCIA MINERAL PARA PROJETOS COM IDENTIDADE.'],
-];
-
-test('PAG-01 as cinco páginas do site antigo respondem 200 com os textos de lá', async () => {
-  for (const [caminho, titulo, trecho] of ANTIGAS) {
-    const r = await pedir(caminho, NAVEGADOR);
-    assert.equal(r.status, 200, caminho);
-    const corpo = await r.text();
-    assert.ok(corpo.includes(`<title>${titulo}</title>`), `${caminho} sem o título "${titulo}"`);
-    // o texto é o mesmo; as maiúsculas do site antigo eram só estilo
-    assert.ok(corpo.toLowerCase().includes(trecho.toLowerCase()), `${caminho} sem o texto "${trecho}"`);
+// ---- spec 003 (revisão de 2026-09-25): o WordPress foi para lp.hanadecor.com.br ----
+test('LP-01 endereços do WordPress redirecionam 301 para lp. com o mesmo caminho e a mesma query', async () => {
+  const casos = [
+    ['/bio/', 'https://lp.hanadecor.com.br/bio/'],
+    ['/bio', 'https://lp.hanadecor.com.br/bio'],
+    ['/seixos/?utm_source=meta&fbclid=abc', 'https://lp.hanadecor.com.br/seixos/?utm_source=meta&fbclid=abc'],
+    ['/seixos_google/?gclid=xyz', 'https://lp.hanadecor.com.br/seixos_google/?gclid=xyz'],
+    ['/seixos-premium/', 'https://lp.hanadecor.com.br/seixos-premium/'],
+    ['/sobre/', 'https://lp.hanadecor.com.br/sobre/'],
+    ['/wp-admin/', 'https://lp.hanadecor.com.br/wp-admin/'],
+    ['/wp-login.php', 'https://lp.hanadecor.com.br/wp-login.php'],
+  ];
+  for (const [de, para] of casos) {
+    for (const cabecalhos of [NAVEGADOR, { 'user-agent': 'curl/8.9.1' }]) {
+      const r = await pedir(de, cabecalhos);
+      assert.equal(r.status, 301, de);
+      assert.equal(r.headers.get('location'), para, de);
+    }
   }
-});
-
-test('PAG-02 endereço sem a barra final redireciona 301 para a versão com barra', async () => {
-  for (const [caminho] of ANTIGAS) {
-    const semBarra = caminho.slice(0, -1);
-    const r = await pedir(semBarra, NAVEGADOR);
-    assert.equal(r.status, 301, semBarra);
-    assert.equal(r.headers.get('location'), caminho, semBarra);
-  }
-});
-
-test('PAG-03 curl recebe casca nas páginas antigas', async () => {
-  for (const [caminho, , trecho] of ANTIGAS) {
-    const corpo = await (await pedir(caminho, { 'user-agent': 'curl/8.9.1', accept: '*/*' })).text();
-    assert.ok(!corpo.toLowerCase().includes(trecho.toLowerCase()), `${caminho} vazou conteúdo para o curl`);
-  }
+  // o que não era do WordPress continua como está
+  assert.equal((await pedir('/', NAVEGADOR)).status, 200);
+  assert.equal((await pedir('/seixosx/', NAVEGADOR)).status, 404);
 });
 
 test('API-07 cada página antiga mantém sua origem, planilha e obs no CRM', async () => {

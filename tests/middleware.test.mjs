@@ -90,14 +90,6 @@ test('COPY-06 imagens: ferramenta recebe vazio; navegador segue', async () => {
   assert.ok(segue(middleware(pedido('/img/amostras/seixo-ambar.webp', NAVEGADOR))), 'abrir a imagem numa aba deve funcionar');
 });
 
-test('COPY-09 arquivos das páginas espelhadas passam para o navegador e não viram HTML', () => {
-  for (const caminho of ['/antigo/conteudo/uploads/2025/04/LOGO-1.png', '/antigo/conteudo/plugins/x/fonte.woff2']) {
-    const resposta = middleware(pedido(caminho, { ...NAVEGADOR, accept: 'image/avif,image/webp,*/*', 'sec-fetch-dest': 'image', 'sec-fetch-site': 'same-origin' }));
-    assert.ok(segue(resposta), caminho + ' foi barrado para o navegador');
-  }
-  assert.ok(segue(middleware(pedido('/antigo/conteudo/plugins/x/estilo.css', { ...NAVEGADOR, accept: 'text/css,*/*', 'sec-fetch-dest': 'style', 'sec-fetch-site': 'same-origin' }))));
-});
-
 test('COPY-07 código do middleware, do servidor, dos cabeçalhos e da API nunca é servido', async () => {
   for (const caminho of ['/middleware.js', '/cabecalhos.json', '/server.mjs', '/Dockerfile', '/api/lead.js', '/docs/produto/PRD.md', '/tests/api-lead.test.mjs', '/deploy/vps/docker-compose.yml', '/.gitignore', '/.dockerignore']) {
     for (const cabecalhos of [NAVEGADOR, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)', accept: '*/*' }, { 'user-agent': 'curl/8.9.1' }]) {

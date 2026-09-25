@@ -1,6 +1,16 @@
 # Spec 003 — Páginas antigas do WordPress no site novo
 
-- **Status:** implementada (2026-09-25)
+- **Status:** substituída no mesmo dia pela revisão abaixo (2026-09-25)
+
+> [!important] Revisão de 2026-09-25 — o WordPress vai para `lp.hanadecor.com.br`
+> Pedido do tráfego, repassado pelo Matheus: *"Cria um subdomínio da hana, lp. e migra wordpress dps, ai
+> ajusto depois, e ai pode publicar o site q fez na raiz, ai usa o cloudflare na hana."*
+> O espelho foi retirado do repositório. A raiz fica só com o site novo, e `/bio/`, `/seixos/`,
+> `/seixos_google/`, `/seixos-premium/`, `/sobre/`, `/wp-admin`, `/wp-content`, `/wp-includes`, `/wp-json` e
+> `/wp-login.php` respondem **301 para `https://lp.hanadecor.com.br` + mesmo caminho + mesma query**
+> (UTM, gclid e fbclid preservados), para qualquer cliente. Teste: LP-01.
+> O WordPress no `lp.` (domínio do site na Hostinger e registro de DNS) é feito no painel da Hostinger.
+> A seção abaixo fica como histórico do espelho.
 - **PRD:** RF-01 (textos mantidos) · decisão de 2026-09-25
 - **Pedido (palavras do Matheus):** "faça essa pagina novamente" (a `/bio/`) · "todas as / que tinha antes de eu alterar deve continuar"
 
