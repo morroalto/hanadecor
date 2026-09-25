@@ -113,7 +113,10 @@ export function criarServidor({ env = process.env, fetch: buscar = globalThis.fe
   return createServer(async (req, res) => {
     try {
       const protocolo = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-      const url = new URL(req.url, `${protocolo}://${req.headers.host || 'localhost'}`);
+      // caminho malformado (ex.: "//") não pode virar erro 500
+      let url;
+      try { url = new URL(req.url, `${protocolo}://${req.headers.host || 'localhost'}`); }
+      catch { simples(res, 400, 'Pedido inválido'); return; }
       let caminho;
       try { caminho = decodeURIComponent(url.pathname); } catch { simples(res, 400, 'Pedido inválido'); return; }
       const extras = cabecalhosDe(caminho);
